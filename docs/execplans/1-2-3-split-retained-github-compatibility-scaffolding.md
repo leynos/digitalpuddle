@@ -615,7 +615,7 @@ The lessons applied here:
   Date/Author: 2026-11-15, planning agent.
 - D10. Decision (revised after design review): drive the red stage with an
   exact baseline violation list, not `test.failing`.
-  - `EP-M1` asserts `toEqual(expectedViolationsAtBaseline)`, a hand-written,
+  - `EP-M1` asserts `toEqual(expectedViolationsAtBaseline)`, a handwritten,
     sorted list of formatted violation lines for `889431f`.
   - Each later milestone shrinks the list in the same commit as the change
     that removes the violations. It reaches `[]` at the end of `EP-M4`.
@@ -1201,7 +1201,7 @@ fails) raise an `Error` with a `cause`, never an empty result.
   - Artefact: `tests/transitional/github/boundary.test.ts`, with its policy in
     `tests/transitional/github/boundary-policy.ts`.
   - Evidence:
-    - at `EP-M1`, the formatted violations equal the hand-written baseline
+    - at `EP-M1`, the formatted violations equal the handwritten baseline
       list, recorded in `Artefacts and notes`;
     - the list shrinks at `EP-M2` and `EP-M3`, and equals `[]` at the end of
       `EP-M4`.
