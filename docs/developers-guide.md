@@ -214,9 +214,9 @@ removing any link fails a test.
 CI runs `bun run audit` after the gates, which wraps `bun audit` in
 `scripts/run-audit.mjs` and fails on any advisory that
 `security/audit-exceptions.json` does not cover. Almost every advisory this
-repository sees is transitive, through `@graphql-codegen/cli`, `express` or the
-simulator packages, so there is no direct dependency to bump. The `overrides`
-block in `package.json` answers those.
+repository sees is transitive, through `express`, `typedoc`, or the simulator
+packages, so there is no direct dependency to bump. The `overrides` block in
+`package.json` answers those.
 
 An override applies to every dependent package at once, so before adding or
 raising one, check the range each dependent declares rather than merely its
@@ -229,11 +229,10 @@ vulnerable version over forcing a version past its declared range.
 Each exception is a dated ledger entry, and an expired or undated entry fails
 the gate, so no exception can outlive its review. One advisory is covered:
 `minimatch` (GHSA-g3hv-75wg-m249), until 2027-01-07. It reaches the tree only
-through two dev-only paths, `typedoc` and
-`@graphql-codegen/cli > graphql-config`, and is explained in
+through `typedoc`, a dev-only path, and is explained in
 `docs/dependency-policy-exception-minimatch-globparts.md`. The exception ends
 when a `typedoc` release accepts `minimatch` 11 and the lockfile resolves
-11.0.1 or later for both paths.
+11.0.1 or later for that path.
 
 When an advisory is withdrawn upstream, `bun audit` stops reporting it, but its
 ledger entry still expires and fails the gate. Retire the entry and its policy

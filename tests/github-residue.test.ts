@@ -86,20 +86,8 @@ const listTrackedFiles = (): readonly string[] =>
 
 const hasGeneratedDirectory = (): boolean => existsSync(path.join(repositoryRoot, 'src', '__generated__'));
 
-/** Residue that remains until `EP-M3` removes the GitHub-only packages. */
-const expectedResidue = [
-  'dependency:@faker-js/faker',
-  'dependency:@graphql-tools/utils',
-  'dependency:assert-ts',
-  'dependency:graphql',
-  'dependency:graphql-yoga',
-  'devDependency:@graphql-codegen/cli',
-  'devDependency:@graphql-codegen/typescript',
-  'devDependency:@graphql-codegen/typescript-resolvers',
-  'devDependency:@octokit/graphql',
-  'override:@graphql-tools/executor-legacy-ws',
-  'override:@graphql-tools/utils'
-];
+/** No GitHub residue may remain in the manifest, tracked files, or tree. */
+const expectedResidue: readonly string[] = [];
 
 const syntheticManifest: PackageManifest = {
   dependencies: {

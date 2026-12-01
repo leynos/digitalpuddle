@@ -322,8 +322,16 @@ inventory, and a measured count at every milestone boundary in `Progress`.
   `make nixie`. End-to-end: `/health` 200, `/graphql` 404, `/user` 404,
   capabilities 200, `/simulation` 200, and the package root prints
   `["simulation"]`.
-- [ ] `EP-M3` GitHub-only dependencies and overrides removed; lockfile and
-  audit ledger text updated.
+- [x] (2026-12-01) `EP-M3` GitHub-only dependencies and overrides removed:
+  five dependencies, four devDependencies, and eight overrides are gone;
+  `bun install` pruned 588 lockfile lines and one package (`jiti`) was added
+  because the refresh resolved a dependency `ai-deslop` already declared;
+  `bun install --frozen-lockfile` succeeds; and `bun run audit` passes with the
+  `minimatch` exception kept. The lockfile keeps the stale workspace label
+  `@simulacrum/github-api-simulator`; see `Surprises & discoveries`. Cumulative
+  measurement against `e265d6f`: 73 non-ExecPlan paths; 617 code lines added,
+  37 documentation lines added, 8 configuration lines added; 5,998 lines
+  deleted.
 - [ ] `EP-M4` design, ADRs, guides, README, migration guide, and roadmap
   updated; roadmap 1.2.3 marked done.
 
@@ -374,9 +382,12 @@ inventory, and a measured count at every milestone boundary in `Progress`.
   recorded here and left alone (out of scope).
 - Observation: `bun.lock:6` names the workspace
   `@simulacrum/github-api-simulator`, while `package.json` says
-  `digitalpuddle`. Impact: the `bun install` in `EP-M3` regenerates the
-  lockfile, which may correct the name. The frozen-lockfile CI install verifies
-  the result.
+  `digitalpuddle`. Measured in `EP-M3`: an incremental `bun install` prunes the
+  removed packages but keeps the stale workspace label, while deleting the lock
+  and regenerating it corrects the label and also upgrades unrelated packages
+  (Biome 2.5.15 to 2.6.9, `@apidevtools/json-schema-ref-parser` 11 to 16). The
+  dependency constraint forbids the latter, so the incremental lock is kept and
+  the label is recorded as out-of-scope metadata.
 - Observation: the quarantine draft (revision 2) is superseded. Some of its
   findings still apply:
   - `ts.preProcessFile` misses `export * as ns from`;
@@ -575,6 +586,32 @@ To be completed at each milestone and at closure.
 - Budget: within every tolerance after trimming redundant test scaffolding:
   629 cumulative code lines against a ceiling of 650, 70 files against 85, 6
   configuration lines against 60, and 27 documentation lines against 450.
+
+### `EP-M3` — GitHub-only dependencies removed (2026-12-01)
+
+- Delivered:
+  - five runtime packages (`@faker-js/faker`, `@graphql-tools/utils`,
+    `assert-ts`, `graphql`, and `graphql-yoga`);
+  - four development packages (`@graphql-codegen/cli`,
+    `@graphql-codegen/typescript`, `@graphql-codegen/typescript-resolvers`,
+    and `@octokit/graphql`);
+  - eight overrides (`@babel/core`, `@fastify/busboy`,
+    `@graphql-tools/executor-legacy-ws`, `@graphql-tools/utils`,
+    `browserslist`, `immutable`, `shell-quote`, and `ws`);
+  - the stale `@graphql-codegen/cli > graphql-config` path text in the audit
+    ledger, its policy note, and the developers' guide.
+- Evidence:
+  - `bun why` for every removed package and override ends at the workspace or
+    at a package that is itself removed; no kept dependant remains.
+  - `bun install` pruned 588 lockfile lines; `bun install --frozen-lockfile`
+    succeeds afterwards.
+  - `bun run audit` passes with one advisory (the `minimatch` exception).
+  - `tests/github-residue.test.ts` expects `[]` and passes.
+- Lesson: a fresh lockfile regeneration would correct the workspace label but
+  also upgrade unrelated packages, so the incremental prune is the only change
+  that honours the dependency constraint.
+- Budget: cumulative 617 code lines, 73 files, 8 configuration lines, and 37
+  documentation lines, all within their ceilings.
 
 ## Context and orientation
 
