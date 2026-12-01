@@ -278,16 +278,19 @@ the lowest version that clears the advisory and satisfies every declared range.
 If no single version does, prefer upgrading the dependent that pins the
 vulnerable version over forcing a version past its declared range.
 
-One advisory has no patched release: `braces` (GHSA-vfj7-8cjw-p6xm). It is
-covered by a dated ledger entry that expires on 2026-12-09, with its rationale
-in `docs/dependency-policy-exception-braces-nested-patterns.md`. An expired or
-undated entry fails the gate, so the exception cannot outlive its review. A
-second, `minimatch` (GHSA-g3hv-75wg-m249, dev-only and `graphql-config`), is
-covered until 2027-01-07 (two dev-only paths: `typedoc` and
-`@graphql-codegen/cli > graphql-config`) and explained in
-`docs/dependency-policy-exception-minimatch-globparts.md`; it ends when a
-`typedoc` release accepts `minimatch` 11 and the lockfile resolves 11.0.1 or
-later for both paths.
+Each exception is a dated ledger entry, and an expired or undated entry fails
+the gate, so no exception can outlive its review. One advisory is covered:
+`minimatch` (GHSA-g3hv-75wg-m249), until 2027-01-07. It reaches the tree only
+through two dev-only paths, `typedoc` and
+`@graphql-codegen/cli > graphql-config`, and is explained in
+`docs/dependency-policy-exception-minimatch-globparts.md`. The exception ends
+when a `typedoc` release accepts `minimatch` 11 and the lockfile resolves
+11.0.1 or later for both paths.
+
+When an advisory is withdrawn upstream, `bun audit` stops reporting it, but its
+ledger entry still expires and fails the gate. Retire the entry and its policy
+note instead of extending it. The `braces` advisory (GHSA-vfj7-8cjw-p6xm) was
+withdrawn on 2026-10-23 and its exception was retired this way.
 
 Run `bun run audit` before pushing. When it reports something new, raise the
 matching `overrides` entry rather than the direct dependency, run `bun install`

@@ -209,16 +209,22 @@ describe('runBunAudit', () => {
 });
 
 describe('scripts/run-audit.mjs (fake bun)', () => {
-  /** Run the CLI with a `bun` on PATH that prints `stdout` and exits with `status`. */
-  function runCli({stdout, status, referenceDate}) {
+  /**
+   * Run the CLI with a `bun` on PATH that prints `stdout` and exits with
+   * `status`, against a fixture ledger rather than the repository's own, so
+   * these tests do not break whenever a real exception is added or retired.
+   */
+  function runCli({stdout, status, referenceDate, ledger = LEDGER}) {
     const directory = mkdtempSync(path.join(tmpdir(), 'run-audit-'));
     try {
       const fixture = path.join(directory, 'report.json');
       writeFileSync(fixture, stdout);
+      const ledgerPath = path.join(directory, 'audit-exceptions.json');
+      writeFileSync(ledgerPath, JSON.stringify(ledger));
       const bun = path.join(directory, 'bun');
       writeFileSync(bun, `#!/bin/sh\ncat '${fixture}'\nexit ${status}\n`);
       chmodSync(bun, 0o755);
-      const env = {...process.env, PATH: `${directory}:${process.env.PATH}`};
+      const env = {...process.env, PATH: `${directory}:${process.env.PATH}`, AUDIT_LEDGER_PATH: ledgerPath};
       if (referenceDate) env.AUDIT_REFERENCE_DATE = referenceDate;
       const result = spawnSync(process.execPath, ['scripts/run-audit.mjs'], {
         cwd: repositoryRoot,
@@ -235,6 +241,18 @@ describe('scripts/run-audit.mjs (fake bun)', () => {
 
   it('passes a covered advisory', () => {
     const result = runCli({stdout: braces, status: 1, referenceDate: '2026-10-09'});
+    expect(result.code).toBe(0);
+    expect(result.stdout).toContain('covered by the audit exception ledger (1 advisory)');
+  });
+
+  it('reads the ledger named by AUDIT_LEDGER_PATH', () => {
+    const otherLedger = [{id: 'OTHER', package: 'digitalpuddle', advisory: OTHER, expiresAt: '2026-12-09'}];
+    const result = runCli({
+      stdout: JSON.stringify(report(OTHER, 'other')),
+      status: 1,
+      referenceDate: '2026-10-09',
+      ledger: otherLedger
+    });
     expect(result.code).toBe(0);
     expect(result.stdout).toContain('covered by the audit exception ledger (1 advisory)');
   });
