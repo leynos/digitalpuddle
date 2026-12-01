@@ -234,7 +234,9 @@ export function runBunAudit(spawn = spawnSync) {
  * Run the audit, print the outcome and return the exit code.
  *
  * `AUDIT_REFERENCE_DATE` (an ISO date) replaces the clock so the expiry
- * behaviour can be tested deterministically.
+ * behaviour can be tested deterministically, and `AUDIT_LEDGER_PATH` replaces
+ * `security/audit-exceptions.json` so tests can supply a fixture ledger
+ * instead of depending on whichever exceptions the repository holds today.
  *
  * @param {object} [deps] Replaceable collaborators, for tests.
  * @returns {number} The process exit code.
@@ -245,7 +247,7 @@ export function runBunAudit(spawn = spawnSync) {
 export function main({spawn = spawnSync, env = process.env, log = console} = {}) {
   try {
     const now = env.AUDIT_REFERENCE_DATE ? new Date(env.AUDIT_REFERENCE_DATE) : new Date();
-    const ledger = JSON.parse(readFileSync(LEDGER_URL, 'utf8'));
+    const ledger = JSON.parse(readFileSync(env.AUDIT_LEDGER_PATH ?? LEDGER_URL, 'utf8'));
     const {report, status} = runBunAudit(spawn);
     const outcome = evaluateAudit({advisories: parseAdvisories(report), ledger, now, status});
     const {out, err} = formatOutcome(outcome);
