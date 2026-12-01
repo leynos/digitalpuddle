@@ -635,6 +635,11 @@ To be completed at each milestone and at closure.
   - roadmap task 1.2.3 is checked.
 - Evidence: `make fmt` made no further changes; `make markdownlint` and
   `make nixie` pass; the full gate set passes.
+- Review: the local CodeRabbit CLI (0.9.7) reviewed `e265d6f...831d943`, all 80
+  changed files, and raised two minor findings. Both were valid and are fixed:
+  the milestone-recovery step now names untracked files, and the
+  package-surface bundle tests carry a 45-second timeout so a cold build cannot
+  trip Bun's default per-test limit.
 - Budget: cumulative 79 files, 617 code lines, 118 documentation lines, and 8
   configuration lines, all within their ceilings.
 
@@ -1433,7 +1438,10 @@ Quality criteria:
 Every step is a Git-tracked edit or deletion.
 
 - Recover from a failed milestone with `git restore --staged --worktree .`,
-  back to the last milestone commit.
+  back to the last milestone commit. That command leaves files the failed
+  milestone created and never tracked, so inspect `git status --porcelain` for
+  `??` entries, confirm each belongs to the failed milestone, and remove only
+  those.
 - Deleted files remain recoverable with `git show a21709b:<path>`.
 - `rm -rf src/__generated__` is safe to repeat.
 - `bun install` is deterministic for a given `package.json`.

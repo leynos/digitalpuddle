@@ -51,7 +51,7 @@ describe('package surface', () => {
     ]);
 
     expect(keys.toSorted()).toEqual(expectedExports);
-  });
+  }, 45_000);
 
   it('exports only simulation from the ESM bundle', async () => {
     await ensurePackageBuild();
@@ -63,5 +63,5 @@ describe('package surface', () => {
     ]);
 
     expect(keys.toSorted()).toEqual(expectedExports);
-  });
+  }, 45_000);
 });
