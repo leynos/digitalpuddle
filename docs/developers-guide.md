@@ -31,40 +31,16 @@ New DigitalPuddle work should move toward these areas:
 - `src/scenarios/` for scenario schemas and loaders;
 - `src/cli/` for command-line entry points.
 
-The inherited GitHub-oriented `src/rest` module and store entity files are
-transitional. Do not expand their public surface unless a review task
-explicitly requires keeping the baseline healthy.
-
-The current transitional layout keeps `src/index.ts` as the package-facing
-facade and moves server assembly to `src/simulation.ts`. Internal OpenAPI work
-can import from `src/openapi/index.ts`, private `/_digitalpuddle` routes live
-under `src/admin/routes.ts`, and new REST handler groups should land under
-`src/handlers/` before they are composed by the inherited `src/rest` adapter.
-The `src/worker/`, `src/engines/`, `src/journal/`, `src/scenarios/`, and
-`src/cli/` directories currently expose narrow contracts and no-op factories
-only; do not wire engine side effects or persistence through them until the
-owned roadmap slice implements that behaviour.
-
-### Inherited data and schema utilities
-
-The inherited `src/domain/user.ts` module is transitional. It owns the
-`AuthenticatedUser` value shape independently of the store. Its `normalizeUser`
-overload preserves that shape for valid input. For `RawAuthenticatedUser`
-input, it returns `NormalizedAuthenticatedUser`, with a numeric `id` and
-string-array `organizations` after normalization. The REST adapter owns
-membership URL construction and response-field cleanup.
-
-The inherited `src/utils.ts` module also remains part of the compatibility
-surface. `getSchema` returns the validated OpenAPI shape for a `.json` path
-literal or for a schema name bundled with the package.
-
-### Transitional handler contracts
-
-`src/handlers/user.ts` owns the `UserHandler` request, context, and response
-types for the extracted REST user routes. `src/rest/index.ts` composes handler
-groups with the inherited route table and defines the REST error value union.
-The package-facing simulation and its `InitialState` input live in
-`src/simulation.ts`.
+The current layout keeps `src/index.ts` as the package-facing facade and moves
+server assembly to `src/simulation.ts`. Internal OpenAPI work can import from
+`src/openapi/index.ts`, and private `/_digitalpuddle` routes live under
+`src/admin/routes.ts`. New REST handler groups land under `src/handlers/`;
+roadmap task 2.1.1 owns the first production OpenAPI mount, which will compose
+them with the DigitalOcean contract. The `src/store/`, `src/worker/`,
+`src/engines/`, `src/journal/`, `src/scenarios/`, and `src/cli/` directories
+currently expose narrow contracts and no-op factories only; do not wire engine
+side effects or persistence through them until the owned roadmap slice
+implements that behaviour.
 
 `src/openapi/artifact.ts` owns `JsonValue` and `jsonValueSchema`, the shared
 runtime boundary for JSON responses. Keep serialization at the handler or
@@ -203,11 +179,9 @@ Nothing is written to disk: `emit` is `none`, so the gate produces no
 documentation artefacts and no output when it passes.
 
 `validation.notExported` is deliberately off. Turning it on would require the
-store generics, the zod schema constants and the foundation router alias to
-join the published surface, and each export pulls in the next layer of
-internals. The named `GitHub*` output types remain the public vocabulary, and
-zod schema constants are tagged `@internal` so their inferred field types stay
-out of the documented surface.
+Foundation router alias and the internal store generics to join the published
+surface, and each export pulls in the next layer of internals. The package root
+exports only `simulation`; internal aliases stay out of the documented surface.
 
 `tests/docs-gate-contract.test.ts` asserts the chain that runs the gate: the CI
 job builds the `all` goal unconditionally, `all` requires `docs-check`,

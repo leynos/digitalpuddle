@@ -1,20 +1,10 @@
 /**
- * Public compatibility facade for the DigitalPuddle package entry.
+ * Public entry point for the DigitalPuddle package.
  *
- * This module preserves the package-facing import surface while internal
- * assembly moves into target DigitalPuddle modules. It re-exports the
- * simulation factory and retained GitHub fixture schemas so existing consumers
- * and build configuration can keep importing from the package root.
+ * The package root exposes only the simulation factory. Server assembly and
+ * the runtime contracts stay internal so later roadmap tasks can change them
+ * without a public-surface break.
  *
  * @module
  */
 export {simulation} from './simulation.ts';
-export type {GitHubSimulatorArgs, InitialState} from './simulation.ts';
-
-export {
-  githubUserSchema,
-  githubOrganizationSchema,
-  githubRepositorySchema,
-  githubBranchSchema,
-  githubBlobSchema
-} from './store/entities.ts';

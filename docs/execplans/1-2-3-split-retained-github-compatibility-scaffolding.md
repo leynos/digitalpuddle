@@ -67,10 +67,11 @@ After this change:
    `simulation`.
 4. A user who starts the server sees an honest banner pointing at
    `/_digitalpuddle/capabilities`. Foundation's `/simulation` route browser
-   lists only OpenAPI routes, so it returns 404 until roadmap 2.1.1 mounts the
-   DigitalOcean `/v2` contract. Requests to former GitHub routes (`/graphql`,
-   `/user`, `/login/oauth/authorize`, and the rest) receive Foundation's
-   `404 {"error":"not found"}`.
+   keeps working: it lists the router-extension routes, which after this change
+   are `/health` and the capability route, and gains the `/v2` routes when
+   roadmap 2.1.1 mounts the DigitalOcean contract. Requests to former GitHub
+   routes (`/graphql`, `/user`, `/login/oauth/authorize`, and the rest) receive
+   Foundation's `404 {"error":"not found"}`.
 
 Observable success:
 
@@ -233,9 +234,10 @@ inventory, and a measured count at every milestone boundary in `Progress`.
     - regenerate `bun.lock` with `bun install`;
     - run every gate plus `bun run audit` and `make build`.
 - Risk: the startup tests and snapshot depend on GitHub behaviour.
-  - Without the GitHub OpenAPI routes, Foundation's `GET /simulation`
-    returns 404. Both banners advertise `/simulation`, and the startup tests
-    expect 200 from it.
+  - Both banners advertise `/simulation`, and the startup tests expect 200
+    from it. The route browser keeps returning 200 because Foundation lists
+    the router-extension routes, but it no longer names the DigitalOcean
+    capability surface.
   - Severity: medium. Likelihood: certain.
   - Mitigation (`D6`):
     - the banners point at `/_digitalpuddle/capabilities`;
@@ -304,8 +306,22 @@ inventory, and a measured count at every milestone boundary in `Progress`.
   `make check-fmt`, `make typecheck`, `make docs-check`, `make lint`,
   `CI=true make test` (252 pass, 0 fail, 13 snapshots, 24 files),
   `make markdownlint`, and `make nixie`.
-- [ ] `EP-M2` GitHub REST, store, OAuth, and assembly arguments removed;
-  package root narrowed; startup made honest.
+- [x] (2026-12-01) `EP-M2` GitHub REST, store, OAuth, and assembly arguments
+  removed: `src/rest/`, `src/store/`, `src/domain/`, `src/utils.ts`,
+  `src/handlers/user.ts`, `src/handlers/types.ts`, `schema/`, and `sync.ts` are
+  gone; `simulation()` takes no arguments; the package root exports only
+  `simulation`; and both entry points print the `D6` banner. Ten GitHub test
+  files and the `handlers-layout` snapshot are deleted, and the route-surface,
+  package-surface, residue, startup, base, logging, and simulation-layout tests
+  are updated. Cumulative measurement against `e265d6f`, excluding ExecPlans,
+  `bun.lock`, and schema lines: 70 non-ExecPlan paths (48 in this milestone);
+  629 code lines added, 27 documentation lines added, 6 configuration lines
+  added; 5,960 lines deleted. All eight milestone gates pass: `make check-fmt`,
+  `make typecheck`, `make docs-check`, `make lint`, `CI=true make test` (176
+  pass, 0 fail, 12 snapshots, 17 files), `make build`, `make markdownlint`, and
+  `make nixie`. End-to-end: `/health` 200, `/graphql` 404, `/user` 404,
+  capabilities 200, `/simulation` 200, and the package root prints
+  `["simulation"]`.
 - [ ] `EP-M3` GitHub-only dependencies and overrides removed; lockfile and
   audit ledger text updated.
 - [ ] `EP-M4` design, ADRs, guides, README, migration guide, and roadmap
@@ -313,12 +329,20 @@ inventory, and a measured count at every milestone boundary in `Progress`.
 
 ## Surprises & discoveries
 
-- Observation: Foundation's `GET simulationContextPage` returns 404 when no
-  OpenAPI route is registered. Evidence:
-  `node_modules/@simulacrum/foundation-simulator/dist/index.mjs:141-146`
-  (`if (routes.length === 0) res.sendStatus(404)`). Impact: after the deletion
-  `/simulation` is empty until roadmap 2.1.1, so the banners and startup tests
-  change (`D6`).
+- Observation: Foundation's route browser lists every route `extendRouter`
+  registers, not only OpenAPI routes. Evidence:
+  `node_modules/@simulacrum/foundation-simulator/dist/index.mjs:40-58` records
+  each router layer in `simulationRoutes`, and lines 141-146 render that table
+  and return 404 only when it is empty. Impact: after the deletion
+  `GET /simulation` returns 200 and lists `/health` and
+  `/_digitalpuddle/capabilities`. The plan's earlier expectation of 404 was
+  wrong; the abstract model and `D6` were corrected during `EP-M2`.
+- Observation: a body-less `POST /simulation` fails inside Foundation.
+  Evidence: `dist/index.mjs:147-151` passes `req.body` to `Object.entries`,
+  which throws when Express 5 leaves the body undefined. An empty URL-encoded
+  form (`{}`) reaches the redirect. Impact: the route-surface model posts a
+  form body for that one route and excludes the body-less shape, as it already
+  excludes `OPTIONS`.
 - Observation: every `createFoundationSimulationServer` option is optional,
   but the options object itself is required. Foundation also registers its own
   catch-all, `app.all("/{*splat}")`, which returns `404 {"error":"not found"}`.
@@ -450,8 +474,10 @@ inventory, and a measured count at every milestone boundary in `Progress`.
     routes once roadmap 2.1.1 mounts them.
 
   Rationale:
-  - With no OpenAPI routes, `/simulation` returns 404, so the old banner
-    would be false.
+  - `/simulation` lists only the routes the server registers, which after the
+    deletion are `/health` and the capability route. The old banner's "all
+    available routes" does not name the DigitalOcean capability surface a
+    user needs.
   - Keeping `/simulation` alive by mounting the DigitalOcean contract now
     would serve hundreds of generated mock routes. That contradicts design
     §6.5 ("unsupported behaviour must be explicit") and pre-empts roadmap
@@ -512,6 +538,43 @@ To be completed at each milestone and at closure.
   does not change the test.
 - Budget: within every tolerance. Code, configuration, and documentation
   additions are far below their ceilings, and only inventory paths were deleted.
+
+### `EP-M2` — GitHub REST, store, OAuth, and assembly removed (2026-12-01)
+
+- Delivered:
+  - the GitHub REST document, its handlers, the fixture store, the OAuth
+    stubs, `src/utils.ts`, and the `sync.ts` script;
+  - the GitHub seed, store, OpenAPI, and caller-extension arguments of
+    `simulation()`, and the caller-extension parameter of `extendRouter`;
+  - the five GitHub schema exports and the two GitHub types from the package
+    root;
+  - ten test files and the `handlers-layout` snapshot.
+- Replaced by:
+  - the four-branch route-surface property with its independent allowlist
+    oracle and two observed negative controls;
+  - the package-surface test over the source entry and both built bundles;
+  - the startup assertions for `/health`, the capability route, and the
+    removed `/graphql` endpoint.
+- Corrections to the plan, driven by measurement:
+  - `GET /simulation` returns 200, not 404. Foundation's route browser lists
+    every route `extendRouter` registers, so it lists `/health` and the
+    capability route. The abstract model, the risks section, `D6`, and the
+    users' guide were corrected.
+  - A body-less `POST /simulation` fails inside Foundation's form handler, so
+    the model posts an empty URL-encoded form for that route and excludes the
+    body-less shape, as it already excludes `OPTIONS`.
+  - The fourth generator branch was added because the random branch sampled a
+    `/v2` prefix only by chance and the `/v2` negative control did not fire.
+    With the branch, the stub produces the counterexample `GET /v2/`.
+  - The non-vacuity threshold is 15% rather than 20%: four equal branches over
+    150 runs are uneven, and the observed minimum was exactly 30 of 150.
+- Lesson: measure the dependency's actual contract before writing its abstract
+  model. The `/simulation` 404 assumption came from reading
+  `if (routes.length === 0)` without checking what `extendRouter` contributes
+  to that table.
+- Budget: within every tolerance after trimming redundant test scaffolding:
+  629 cumulative code lines against a ceiling of 650, 70 files against 85, 6
+  configuration lines against 60, and 27 documentation lines against 450.
 
 ## Context and orientation
 
@@ -749,12 +812,15 @@ DigitalPuddle and Foundation routes:
 
 - `GET /health` returns 200 with `{"status":"ok"}`.
 - `GET /_digitalpuddle/capabilities` returns 200 with the capability payload.
-- `GET /simulation` returns 404 with Foundation's plain `Not Found`, because
-  no OpenAPI route is registered.
-- `POST /simulation` returns 302 back to `/simulation`.
+- `GET /simulation` returns 200 with Foundation's route-browser HTML, which
+  lists the routes `extendRouter` registers.
+- `POST /simulation` with an empty URL-encoded form returns 302 back to
+  `/simulation`.
 
 `OPTIONS` requests to any path are excluded from the domain, because
-Foundation's `cors` middleware answers them with a preflight response.
+Foundation's `cors` middleware answers them with a preflight response. A
+body-less `POST /simulation` is also excluded: Foundation's form handler
+dereferences the undefined body and fails.
 
 Express matching is case-insensitive and ignores one trailing slash. The oracle
 therefore normalizes a path before looking it up in `R`: it lowercases the path
@@ -830,23 +896,33 @@ rewires one assembly; it adds no business rule, state machine, or protocol.
       `trees`, `blobs`, `branches`, `contents`, `memberships`) or from
       lowercase alphanumeric strings;
     - the path optionally has a trailing slash and may be upper-cased.
-  - Generator: `fc.oneof` over three branches:
+  - Generator: `fc.oneof` over four branches:
     - the *former-GitHub* branch, whose paths come from the former-GitHub
       route table;
     - the *random* branch;
     - the *registered* branch, whose paths are drawn from `R` with case and
-      trailing-slash variants.
+      trailing-slash variants;
+    - the *`/v2`-prefix* branch. It was added during `EP-M2` because the
+      random branch samples a `/v2` prefix only by chance, so the `/v2`
+      negative control below did not fire; the fixed seed produced no `/v2`
+      path in 150 runs.
   - Oracle: the fixed table `R` with normalization, written independently of
     the server. Requests in `R` must match `INV-registered`; all others must
     return `404 {"error":"not found"}`.
   - Non-vacuity:
-    - counters assert that each branch contributes at least 20% of runs;
+    - counters assert that each of the four branches contributes at least 15%
+      of runs. Four equal branches over 150 runs are uneven (the observed
+      minimum was 30 of 150), so a 20% threshold would sit on the sampling
+      boundary;
     - at least one generated request is a former GitHub route;
+    - at least one is a `/v2`-prefixed request;
     - at least one is a case or trailing-slash variant of a registered route.
-  - Negative controls, each reverted before commit:
-    - re-adding the `/login/oauth/authorize` handler must produce a
-      counterexample;
-    - mounting any `app.all('/v2/*')` stub must produce a counterexample.
+  - Negative controls, each reverted before commit and observed on
+    2026-12-01:
+    - re-adding the `/login/oauth/authorize` handler produced two failures:
+      the table row answered 302, and the property found a counterexample;
+    - mounting an `app.all('/v2/{*splat}')` stub produced the counterexample
+      `GET /v2/`.
 - **Obligation: `INV-registered` and the former-GitHub table.**
   - Method: parameterized example tests, in the same file.
   - Former-GitHub rows, each expecting `404 {"error":"not found"}`:
@@ -890,9 +966,9 @@ rewires one assembly; it adds no business rule, state machine, or protocol.
   - Red: before `EP-M1` the test lists the GraphQL packages, the schema
     files, and the generated directory. Before `EP-M3` it lists the remaining
     packages.
-  - Non-vacuity: a table test feeds the checker a synthetic manifest and file
-    list that contain one of each confined item, and asserts that each item is
-    reported.
+  - Non-vacuity: one synthetic manifest and tracked-file list contain one of
+    each confined item, and the test asserts that every item is reported while
+    unconfined names are ignored.
 - **Obligation: `INV-spine-unchanged`.**
   - Method: the existing suites:
     - `tests/base.test.ts` (the capability cases);
@@ -1041,7 +1117,8 @@ Assigned: `REQ-removed`, `REQ-surface`, `REQ-honest`, `GAP-rest`, and
       the `/health`, capability-route, and `/graphql` assertions.
    4. Run them. Confirm that:
       - the OAuth and REST rows fail with 302 or a mock 200;
-      - the property reports a counterexample from the former-GitHub branch;
+      - the property reports a counterexample (observed from the random
+        branch, which reaches GitHub REST routes too);
       - the package surface has seven keys.
 2. Green:
    1. Delete `src/rest/**`, `src/store/**`, `src/domain/user.ts`,
@@ -1067,7 +1144,7 @@ Assigned: `REQ-removed`, `REQ-surface`, `REQ-honest`, `GAP-rest`, and
    9. In the users' guide:
       - remove the "OAuth authorization" section;
       - update "Current status" and "Starting the local baseline" for the
-        `D6` banner and the empty `/simulation` page.
+        `D6` banner and the route browser's listing of the kept routes.
    10. In the developers' guide:
        - remove "Inherited data and schema utilities" and "Transitional
          handler and GraphQL contracts";

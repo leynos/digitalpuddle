@@ -3,13 +3,13 @@
 exports[`startup output prints DigitalPuddle route guidance for the built CommonJS CLI 1`] = `
 "{"event":"digitalpuddle.manifest.validated","entryCount":27}
 DigitalPuddle simulation server started at http://localhost:<PORT>
-Visit http://localhost:<PORT>/simulation to view all available routes.
+Inspect http://localhost:<PORT>/_digitalpuddle/capabilities for the supported DigitalOcean operations.
 "
 `;
 
 exports[`startup output prints DigitalPuddle route guidance for the TypeScript example 1`] = `
 "{"event":"digitalpuddle.manifest.validated","entryCount":27}
 DigitalPuddle baseline server started at http://localhost:<PORT>
-Visit http://localhost:<PORT>/simulation to view all available routes.
+Inspect http://localhost:<PORT>/_digitalpuddle/capabilities for the supported DigitalOcean operations.
 "
 `;

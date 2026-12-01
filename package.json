@@ -25,8 +25,7 @@
   "files": [
     "README.md",
     "dist",
-    "src",
-    "schema"
+    "src"
   ],
   "type": "module",
   "module": "./dist/index.mjs",
@@ -68,7 +67,6 @@
     "start": "node --experimental-transform-types --watch ./example/start.ts",
     "start:bin": "node ./bin/start.cjs",
     "sync:openapi:digitalocean": "bun --bun sync-digitalocean-openapi.ts",
-    "sync:schema:rest": "node --experimental-transform-types ./sync.ts",
     "test": "bun test --max-concurrency=1 tests",
     "test:watch": "bun test --watch tests",
     "tsc": "bun run check:types"
@@ -125,9 +123,6 @@
     "qs": "6.16.1",
     "shell-quote": "1.12.0",
     "ws": "8.21.0"
-  },
-  "inlinedDependencies": {
-    "starfx": "0.16.1"
   },
   "main": "./dist/index.cjs",
   "patchedDependencies": {

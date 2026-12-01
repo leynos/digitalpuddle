@@ -86,10 +86,7 @@ const listTrackedFiles = (): readonly string[] =>
 
 const hasGeneratedDirectory = (): boolean => existsSync(path.join(repositoryRoot, 'src', '__generated__'));
 
-/**
- * Residue that remains until `EP-M3` removes the GitHub-only packages. The
- * REST schema file is deleted later, in `EP-M2`.
- */
+/** Residue that remains until `EP-M3` removes the GitHub-only packages. */
 const expectedResidue = [
   'dependency:@faker-js/faker',
   'dependency:@graphql-tools/utils',
@@ -100,36 +97,45 @@ const expectedResidue = [
   'devDependency:@graphql-codegen/typescript',
   'devDependency:@graphql-codegen/typescript-resolvers',
   'devDependency:@octokit/graphql',
-  'file:schema/api.github.com.json',
   'override:@graphql-tools/executor-legacy-ws',
   'override:@graphql-tools/utils'
 ];
 
-const confinedFamilyExamples = [
-  'graphql',
-  'graphql-yoga',
-  '@graphql-tools/utils',
-  '@graphql-codegen/cli',
-  '@octokit/graphql',
-  '@faker-js/faker',
-  'assert-ts'
-] as const;
+const syntheticManifest: PackageManifest = {
+  dependencies: {
+    '@faker-js/faker': '^10.6.0',
+    '@graphql-tools/utils': '^12.0.4',
+    graphql: '^16.9.0',
+    'graphql-yoga': '^5.24.4',
+    zod: '^4.6.7'
+  },
+  devDependencies: {
+    '@graphql-codegen/cli': '^7.4.6',
+    '@octokit/graphql': '^9.0.5',
+    'assert-ts': '^0.3.4',
+    typescript: '^6.0.3'
+  },
+  overrides: {'@graphql-tools/executor-legacy-ws': '1.1.37', lodash: '4.18.1'}
+};
 
 describe('findGitHubResidue', () => {
-  for (const name of confinedFamilyExamples) {
-    it(`reports the confined package family named ${name}`, () => {
-      expect(findGitHubResidue({dependencies: {[name]: '1.0.0'}}, [], false)).toEqual([`dependency:${name}`]);
-    });
-  }
+  it('reports one of every confined package, schema file, and the generated directory', () => {
+    const trackedFiles = [...CONFINED_SCHEMA_FILE_NAMES.map((name) => `schema/${name}`), 'src/index.ts'];
 
-  for (const fileName of CONFINED_SCHEMA_FILE_NAMES) {
-    it(`reports the schema file named ${fileName}`, () => {
-      expect(findGitHubResidue({}, [`schema/${fileName}`, 'src/index.ts'], false)).toEqual([`file:schema/${fileName}`]);
-    });
-  }
-
-  it('reports the generated resolver directory', () => {
-    expect(findGitHubResidue({}, [], true)).toEqual(['directory:src/__generated__']);
+    expect(findGitHubResidue(syntheticManifest, trackedFiles, true)).toEqual([
+      'dependency:@faker-js/faker',
+      'dependency:@graphql-tools/utils',
+      'dependency:graphql',
+      'dependency:graphql-yoga',
+      'devDependency:@graphql-codegen/cli',
+      'devDependency:@octokit/graphql',
+      'devDependency:assert-ts',
+      'directory:src/__generated__',
+      'file:schema/api.github.com.json',
+      'file:schema/schema.docs-enterprise.graphql',
+      'file:schema/schema.docs.graphql',
+      'override:@graphql-tools/executor-legacy-ws'
+    ]);
   });
 
   it('leaves a clean repository with no residue', () => {

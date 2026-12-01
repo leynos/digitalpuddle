@@ -5,6 +5,7 @@ import path from 'node:path';
 import {describe, expect, it} from 'bun:test';
 import {z} from 'zod';
 
+import {ensurePackageBuild} from './support/package-build.ts';
 import {normaliseStartupOutput} from './support/startup-output';
 
 const projectRoot = path.resolve(import.meta.dirname, '..');
@@ -44,70 +45,6 @@ const getOpenPort = () =>
 
         resolve(port);
       });
-    });
-  });
-
-const runCommand = (command: string, args: string[], timeoutMs = 30_000) =>
-  new Promise<void>((resolve, reject) => {
-    const child = spawn(command, args, {
-      cwd: projectRoot,
-      env: childProcessEnv()
-    });
-    let output = '';
-    let mainTimeout: ReturnType<typeof setTimeout> | undefined;
-    let killTimeout: ReturnType<typeof setTimeout> | undefined;
-    let timedOut = false;
-
-    const clearKillTimeout = () => {
-      if (killTimeout !== undefined) {
-        clearTimeout(killTimeout);
-        killTimeout = undefined;
-      }
-    };
-
-    const clearMainTimeout = () => {
-      if (mainTimeout !== undefined) {
-        clearTimeout(mainTimeout);
-        mainTimeout = undefined;
-      }
-    };
-
-    mainTimeout = setTimeout(() => {
-      mainTimeout = undefined;
-      timedOut = true;
-      child.kill('SIGTERM');
-      killTimeout = setTimeout(() => {
-        killTimeout = undefined;
-        if (child.exitCode === null && child.signalCode === null) {
-          child.kill('SIGKILL');
-        }
-      }, 5000);
-    }, timeoutMs);
-
-    child.stdout.on('data', (data) => {
-      output += data.toString();
-    });
-    child.stderr.on('data', (data) => {
-      output += data.toString();
-    });
-    child.on('error', (error) => {
-      clearMainTimeout();
-      clearKillTimeout();
-      reject(error);
-    });
-    child.once('exit', (code) => {
-      clearMainTimeout();
-      clearKillTimeout();
-      if (timedOut) {
-        reject(new Error(`command timed out: ${command} ${args.join(' ')}\n${output}`));
-        return;
-      }
-      if (code === 0) {
-        resolve();
-        return;
-      }
-
-      reject(new Error(`command failed with exit code ${code}: ${command} ${args.join(' ')}\n${output}`));
     });
   });
 
@@ -163,10 +100,22 @@ const startProcess = (command: string, args: string[], port: number, expectedOut
   return {child, output};
 };
 
-const expectSimulationRouteToRespond = async (port: number) => {
-  const response = await fetch(`http://localhost:${port}/simulation`);
+/**
+ * The banner points at the capability route, so that route and `/health` must
+ * answer, and the removed GitHub GraphQL endpoint must not.
+ */
+const expectDigitalPuddleRoutesToRespond = async (port: number) => {
+  const baseUrl = `http://localhost:${port}`;
+  const [health, capabilities, graphql] = await Promise.all([
+    fetch(`${baseUrl}/health`),
+    fetch(`${baseUrl}/_digitalpuddle/capabilities`),
+    fetch(`${baseUrl}/graphql`, {method: 'POST'})
+  ]);
 
-  expect(response.status).toBe(200);
+  expect(health.status).toBe(200);
+  expect(await health.json()).toEqual({status: 'ok'});
+  expect(capabilities.status).toBe(200);
+  expect(graphql.status).toBe(404);
 };
 
 const stopProcess = async (child: ChildProcessWithoutNullStreams) => {
@@ -248,15 +197,18 @@ const stopProcess = async (child: ChildProcessWithoutNullStreams) => {
   });
 };
 
+const startupGuidance = (port: number, firstLine: string) =>
+  `${firstLine}\nInspect http://localhost:${port}/_digitalpuddle/capabilities for the supported DigitalOcean operations.`;
+
 const commonJsStartupGuidance = (port: number) =>
-  `DigitalPuddle simulation server started at http://localhost:${port}\nVisit http://localhost:${port}/simulation to view all available routes.`;
+  startupGuidance(port, `DigitalPuddle simulation server started at http://localhost:${port}`);
 
 const exampleStartupGuidance = (port: number) =>
-  `DigitalPuddle baseline server started at http://localhost:${port}\nVisit http://localhost:${port}/simulation to view all available routes.`;
+  startupGuidance(port, `DigitalPuddle baseline server started at http://localhost:${port}`);
 
 describe('startup output', () => {
   it('prints DigitalPuddle route guidance for the built CommonJS CLI', async () => {
-    await runCommand('bun', ['run', 'build']);
+    await ensurePackageBuild();
     const port = await getOpenPort();
     const {child, output} = startProcess('node', ['./bin/start.cjs'], port, commonJsStartupGuidance(port));
 
@@ -264,14 +216,14 @@ describe('startup output', () => {
       const rawOutput = await output;
       const normalisedOutput = normaliseStartupOutput(rawOutput, port);
       expect(normalisedOutput).toMatchSnapshot();
-      await expectSimulationRouteToRespond(port);
+      await expectDigitalPuddleRoutesToRespond(port);
     } finally {
       await stopProcess(child);
     }
   }, 45_000);
 
   it('reports a nonzero exit when the CommonJS CLI port is occupied', async () => {
-    await runCommand('bun', ['run', 'build']);
+    await ensurePackageBuild();
     const occupiedServer = net.createServer();
     await new Promise<void>((resolve, reject) => {
       occupiedServer.once('error', reject);
@@ -387,7 +339,7 @@ describe('startup output', () => {
       const rawOutput = await output;
       const normalisedOutput = normaliseStartupOutput(rawOutput, port);
       expect(normalisedOutput).toMatchSnapshot();
-      await expectSimulationRouteToRespond(port);
+      await expectDigitalPuddleRoutesToRespond(port);
     } finally {
       await stopProcess(child);
     }
