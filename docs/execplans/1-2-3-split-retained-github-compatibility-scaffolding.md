@@ -142,8 +142,10 @@ conflict in `Decision log`, set the status to `BLOCKED`, and escalate.
 
 ## Tolerances (exception triggers)
 
-Comparison base: `a21709b` (the `origin/main` head merged into this branch on
-2026-11-30). ExecPlan files are excluded from every count, including this file.
+Comparison base: the stack parent, which is `e265d6f` (the head of the base
+pull request, number 137) until it merges and its landing commit on `main`
+afterwards. Counting from the parent keeps the audit fix out of this task's
+budgets. ExecPlan files are excluded from every count, including this file.
 `bun.lock` is generated, so it is excluded from line counts; the
 frozen-lockfile install checks it instead. The deleted vendored schemas
 (`schema/`) are also excluded from line counts.
@@ -153,7 +155,7 @@ per category and confine deletions to the inventory. Count with this command,
 classifying each row by path:
 
 ```bash
-git diff -M --numstat a21709b...HEAD -- . ':(exclude)docs/execplans/**' \
+git diff -M --numstat e265d6f...HEAD -- . ':(exclude)docs/execplans/**' \
   ':(exclude)bun.lock' ':(exclude)schema/**'
 ```
 
@@ -187,8 +189,8 @@ The thresholds that trigger escalation:
   - test rewrites, about 50.
 - Configuration (added lines): above 60. The estimate is 20.
 - Documentation (added lines): above 450. The estimate is 300, covering the
-  guides, the design, two ADR amendments, the migration guide, the README, two
-  dependency-policy notes, and the roadmap.
+  guides, the design, two ADR amendments, the migration guide, the README, the
+  minimatch dependency-policy note, and the roadmap.
 - Deletion: any path outside `Deletion inventory` would be deleted.
 - Interface: a public or internal change beyond `Constraints` is needed.
 - Dependencies: `bun why` shows that a package or override planned for
@@ -216,19 +218,13 @@ inventory, and a measured count at every milestone boundary in `Progress`.
 
 ## Risks
 
-- Risk: the audit gate fails for a reason unrelated to this work.
-  - The `BRACES_NESTED_PATTERN_DOS_2026_10` exception in
-    `security/audit-exceptions.json` expires on 2026-12-09.
-  - After the deletion it is still needed, through Foundation's
-    `http-proxy-middleware > micromatch`.
-  - CI runs `bun run audit`, so after that date CI fails whatever this branch
-    does.
-  - Severity: high. Likelihood: certain if implementation lands after
-    2026-12-09.
-  - Mitigation: extending the exception would be an unrelated policy
-    decision, so this task does not do it (`D9`). If the date passes first,
-    record it in `Decision log`, report it to the user, and continue with the
-    other gates.
+- Risk: this branch is stacked on pull request #137, which retires the
+  withdrawn `braces` audit exception. If #137 changes or merges, this branch
+  must be restacked before implementation.
+  - Severity: low. Likelihood: medium.
+  - Mitigation: use `gh stack rebase` or `gh stack sync` after recording the
+    old heads, check that the replayed ExecPlan is byte-identical, then
+    publish with a lease (see `Decision log` `D10`).
 - Risk: removing a dependency or override drops a package that a kept
   component still needs.
   - Severity: medium. Likelihood: low.
@@ -281,12 +277,20 @@ inventory, and a measured count at every milestone boundary in `Progress`.
   and opened as draft pull request
   <https://github.com/leynos/digitalpuddle/pull/119>.
 - [x] (2026-11-30) The user chose outright deletion. `origin/main` was merged
-  in (`4f6c9ba`). The survey of dependencies, the audit ledger, the patch, and
-  the Foundation API is complete.
+  in (merge commit `4f6c9ba`, since replaced; see the 2026-12-01 entry). The
+  survey of dependencies, the audit ledger, the patch, and the Foundation API
+  is complete.
 - [x] (2026-11-30) Baseline gates re-recorded at the merged head `24e3918`:
   `make check-fmt`, `make typecheck`, `make docs-check`, `make lint`,
   `CI=true make test`, and `bun run audit` all pass. The test gate reports 272
   pass, 0 fail, 13 snapshots, and 25 files.
+- [x] (2026-12-01) At the user's request, the expiring audit exception was
+  fixed in a separate base pull request,
+  <https://github.com/leynos/digitalpuddle/pull/137>. The ExecPlan commits were
+  replayed linearly on top of it and the result recorded as `gh stack` #138,
+  with #119 based on #137. The replayed ExecPlan is byte-identical to the
+  previous published head `eb1bc08`. The merge commit and the obsolete
+  `typos.toml` refresh commit were dropped.
 - [ ] Plan approved by the user.
 - [ ] `EP-M1` GraphQL surface and code generation removed.
 - [ ] `EP-M2` GitHub REST, store, OAuth, and assembly arguments removed;
@@ -316,14 +320,19 @@ inventory, and a measured count at every milestone boundary in `Progress`.
   Evidence: `patches/@simulacrum%2Ffoundation-simulator@0.8.0.patch`. Impact:
   the patch is generic, so it stays. The startup port-conflict tests keep
   exercising it.
-- Observation: no audit exception becomes obsolete. `braces` stays reachable
-  through Foundation's `http-proxy-middleware > micromatch`, and `minimatch`
-  through `typedoc`. Only the descriptive path text naming
-  `@graphql-codegen/cli` and `graphql-config` becomes stale. Evidence:
-  `bun.lock` parent chains; `security/audit-exceptions.json:7,16`. Impact:
-  `EP-M3` keeps both entries and trims their text in the ledger and in the two
-  dependency-policy notes. `tests/run-audit.test.mjs:234-251` still expects the
-  braces entry.
+- Observation: GitHub withdrew the `braces` advisory GHSA-vfj7-8cjw-p6xm on
+  2026-10-23. Its ledger entry still expired on 2026-12-09 and would have
+  failed CI's `bun run audit` from 2026-12-10. Evidence:
+  `gh api /advisories/GHSA-vfj7-8cjw-p6xm` reports `withdrawn_at`. Impact: base
+  pull request #137 retires the entry and its policy note, and decouples the
+  audit runner's CLI tests from the real ledger (`AUDIT_LEDGER_PATH`).
+- Observation: the remaining `minimatch` exception stays needed after the
+  deletion, through `typedoc`. Only its descriptive path text naming
+  `@graphql-codegen/cli > graphql-config` becomes stale. Evidence: `bun.lock`
+  parent chains; `security/audit-exceptions.json`. Impact: `EP-M3` keeps the
+  entry and trims that text in the ledger, in
+  `docs/dependency-policy-exception-minimatch-globparts.md`, and in the
+  developers' guide.
 - Observation: three overrides (`dompurify`, `protobufjs`, and
   `@opentelemetry/core`) match no lockfile entry. Evidence: `bun.lock` contains
   only the override lines. Impact: they are unrelated to GitHub, so they are
@@ -451,11 +460,17 @@ inventory, and a measured count at every milestone boundary in `Progress`.
   Date/Author: 2026-11-30, planning agent.
 - D8. Decision: no formal proof (LemmaScript). See
   `Formal verification decision`. Date/Author: 2026-11-30, planning agent.
-- D9. Decision: keep both audit exceptions and trim only their descriptive
-  text. Do not extend the 2026-12-09 expiry of the braces exception in this
-  task. Rationale: both advisories stay reachable through kept dependencies,
-  and expiry policy is a separate supply-chain decision. Date/Author:
-  2026-11-30, planning agent.
+- D9. Decision (revised 2026-12-01): keep the remaining `minimatch` audit
+  exception and trim only its descriptive text. The `braces` exception is out
+  of scope here, because base pull request #137 retires it after the advisory's
+  withdrawal. Rationale: `minimatch` stays reachable through `typedoc`, and
+  expiry policy is a separate supply-chain decision. Date/Author: 2026-11-30,
+  planning agent; revised 2026-12-01.
+- D10. Decision: deliver this plan as the upper layer of a `gh stack`, above
+  #137. Rationale: the user asked for the audit fix in a pull request stacked
+  under this one. The stack requires linear history, so the ExecPlan commits
+  were replayed onto #137 without the earlier merge commit. Date/Author:
+  2026-12-01, user; recorded by the planning agent.
 
 ## Outcomes & retrospective
 
@@ -463,8 +478,10 @@ Not started. To be completed at each milestone and at closure.
 
 ## Context and orientation
 
-Inspected base revision: `a21709b` (`origin/main`, merged into this branch as
-`4f6c9ba`). Line numbers refer to that revision. To relocate a symbol, run
+Inspected base revision: `a21709b` (`origin/main`). This branch now sits on
+`e265d6f`, the head of base pull request #137, which changes only the audit
+ledger, the audit runner and its tests, and the developers' guide "Dependency
+advisories" section. Line numbers refer to `a21709b`. To relocate a symbol, run
 `git grep -n '<symbol>'`.
 
 ### Toolchain and gates
@@ -616,8 +633,8 @@ Documents:
   "OAuth authorization", "Transitional GraphQL organization query", and
   "Migration from Simulacat Core".
 - `docs/migration-from-simulacat-core.md` and `README.md`.
-- `docs/dependency-policy-exception-braces-nested-patterns.md` and
-  `docs/dependency-policy-exception-minimatch-globparts.md`.
+- `docs/dependency-policy-exception-minimatch-globparts.md`. The braces note
+  was deleted by #137.
 - `docs/mocking-services-with-simulacrum-actors-and-stable-keyset-connections.md`
   §1 (Simulacrum as a substrate) and §20 (making unsupported behaviour
   explicit).
@@ -1038,12 +1055,10 @@ Assigned: `REQ-removed` and `GAP-deps`; decision `D9`.
    summary of the lockfile.
 5. Trim the descriptive path text that names `@graphql-codegen/cli` and
    `graphql-config` in:
-   - `security/audit-exceptions.json` (lines 7 and 16);
-   - `docs/dependency-policy-exception-braces-nested-patterns.md`;
+   - the `minimatch` entry in `security/audit-exceptions.json`;
    - `docs/dependency-policy-exception-minimatch-globparts.md`;
    - the developers' guide "Dependency advisories" section.
-6. Run `bun run audit`. It must pass with both exceptions kept (see `Risks`
-   for the 2026-12-09 expiry).
+6. Run `bun run audit`. It must pass, with the `minimatch` exception kept.
 7. Run `make build` and the gates.
 
 End state: the dependency graph contains no GitHub stack, and the audit passes.
@@ -1251,7 +1266,7 @@ Baseline gate results:
   make docs-check  pass  (29 s)
   make lint        pass  (Biome 7 infos, pre-existing; oxlint clean)
   CI=true make test pass (272 pass, 0 fail, 13 snapshots, 4841 expect() calls, 25 files, 105 s)
-  bun run audit    pass  (1 advisory covered; BRACES exception expires 2026-12-09)
+  bun run audit    pass  (1 advisory covered; the BRACES exception, since retired by #137, then expired 2026-12-09)
 ```
 
 The pre-existing, non-blocking Biome diagnostics are not regressions, and are
@@ -1342,3 +1357,12 @@ are out of scope.
   - New milestones: remove GraphQL; remove GitHub REST and the GitHub
     assembly; remove dependencies; close the documentation.
   - Implementation awaits user approval.
+- 2026-12-01: Restacked on base pull request #137, which retires the withdrawn
+  `braces` audit exception (GHSA-vfj7-8cjw-p6xm, withdrawn on 2026-10-23).
+  - The ExecPlan commits were replayed linearly onto #137's head `e265d6f`,
+    and the replayed plan is byte-identical to `eb1bc08`.
+  - The braces-expiry risk is gone. `D9` now covers only the `minimatch`
+    exception, `D10` records the stack, and the comparison base for the
+    tolerances is now the stack parent.
+  - The milestones and scope are unchanged. Implementation awaits user
+    approval.
