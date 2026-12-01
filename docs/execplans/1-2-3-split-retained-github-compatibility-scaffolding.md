@@ -641,7 +641,12 @@ To be completed at each milestone and at closure.
   changed files, and raised two minor findings. Both were valid and are fixed:
   the milestone-recovery step now names untracked files, and the
   package-surface bundle tests carry a 45-second timeout so a cold build cannot
-  trip Bun's default per-test limit.
+  trip Bun's default per-test limit. A second review at `3921f63` raised three
+  further items: the lockfile-determinism claim was corrected, the
+  response-expectation switch gained its exhaustive `never` guard, and the
+  request to replace `bun:test` with `node --test` was rejected because
+  `AGENTS.md`, the `package.json` test script, and this plan's constraints all
+  require `bun:test`.
 - Budget: cumulative 79 files, 617 code lines, 118 documentation lines, and 8
   configuration lines, all within their ceilings.
 
@@ -1446,7 +1451,9 @@ Every step is a Git-tracked edit or deletion.
   those.
 - Deleted files remain recoverable with `git show a21709b:<path>`.
 - `rm -rf src/__generated__` is safe to repeat.
-- `bun install` is deterministic for a given `package.json`.
+- `bun install --frozen-lockfile` is deterministic for a given `package.json`
+  and `bun.lock`. A plain `bun install` may re-resolve versions within the
+  declared ranges, as the `EP-M3` lockfile experiment showed.
 - Negative controls are applied in the working tree only and are reverted
   before staging; confirm with `git diff`.
 - The build helper writes only to `dist/`, which is gitignored.

@@ -152,6 +152,10 @@ const expectResponse = async (baseUrl: string, method: HttpMethod, path: string,
       expect(response.headers.get('location')).toBe(expected.location);
       break;
     }
+    default: {
+      const unhandled: never = expected;
+      throw new Error(`Unhandled expected response: ${String(unhandled)}`);
+    }
   }
 };
 
