@@ -337,10 +337,10 @@ inventory, and a measured count at every milestone boundary in `Progress`.
   0008 record the removal; the developers' guide and users' guide describe the
   current spine; the migration guide lists the breaking changes and the removed
   behaviour; the README describes the current server. Final cumulative
-  measurement against `e265d6f`: 80 non-ExecPlan paths; 624 code lines added,
-  119 documentation lines added, 8 configuration lines added; 6,054 lines
-  deleted. Every tolerance holds. All gates pass, including `bun run audit` and
-  `make build`.
+  measurement against `e265d6f`: 81 non-ExecPlan paths; 650 code lines added,
+  142 documentation lines added, 8 configuration lines added; 6,071 lines
+  deleted. Every tolerance holds, with the code budget exactly at its ceiling.
+  All gates pass, including `bun run audit` and `make build`.
 
 ## Surprises & discoveries
 
@@ -660,9 +660,16 @@ To be completed at each milestone and at closure.
   developers' guide no longer lists `src/store/` among the directories that
   contain contracts; and the route-browser assertion now checks that `/health`
   and the capability route are listed. That repair commit supersedes the
-  assessed head, so the assessment is renewed against the new head.
-- Budget: cumulative 80 files, 624 code lines, 119 documentation lines, and 8
-  configuration lines, all within their ceilings.
+  assessed head, so the assessment is renewed against the new head. The hosted
+  formal review at `cba614a` (review 6134746326) raised no inline findings and
+  two pre-merge warnings: the design §4 sketch still showed caller composition
+  arguments, and the compile-time API change had no type-level test. Both were
+  fixed: §4 now shows the no-argument assembly and cites `D3`, ADR 0005 gained
+  a second amendment, and `tests/simulation-contract.test-d.ts` covers the
+  compile-time surface.
+- Budget: cumulative 81 files, 650 code lines, 142 documentation lines, and 8
+  configuration lines. The code budget is exactly at its ceiling; every other
+  category is below its ceiling.
 
 ### Retrospective
 
@@ -1058,6 +1065,10 @@ rewires one assembly; it adds no business rule, state machine, or protocol.
     - the keys printed by
       `node --input-type=module -e "import('./dist/index.mjs').then(m => console.log(JSON.stringify(Object.keys(m))))"`.
   - Red: the seven-key result before `EP-M2`.
+  - `tests/simulation-contract.test-d.ts` type-checks the compile-time
+    contract: `simulation()` takes no arguments, `extendRouter` takes only the
+    router, and `GitHubSimulatorArgs` and `InitialState` are no longer exported
+    from the package root. It was added at the hosted formal review's request.
   - `tests/startup-output.test.ts` reuses the same build helper, which also
     keeps it under 400 lines.
 - **Obligation: `INV-no-residue`.**

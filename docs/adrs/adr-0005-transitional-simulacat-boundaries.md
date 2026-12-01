@@ -46,3 +46,6 @@ side effects, and journal emission.
   generation, OAuth stubs, entity schemas, and their tests are gone rather than
   quarantined. This discharges the consequence above that required the split
   before the first release; the rules for new code still stand.
+- 2026-12-01: `simulation()` takes no parameters. The caller `extend` seam was
+  removed rather than kept as an empty hook; roadmap tasks 1.4.1, 1.4.2, and
+  2.1.1 add their own arguments when they land (ExecPlan decision D3).

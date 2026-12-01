@@ -75,28 +75,31 @@ backplane, following the same broad pattern as Simulacat Core:
 4. add private control routes under a separate namespace
 5. drive asynchronous transitions through a deterministic worker
 
-The central assembly should look roughly like this:
+The central assembly currently looks like this:
 
 ```ts
-import { simulation } from "@simulacrum/foundation-simulator";
+import {createFoundationSimulationServer} from "@simulacrum/foundation-simulator";
+import {extendRouter} from "./extend-api.ts";
 
-export function createDigitalPuddleApp(args: DigitalPuddleArgs) {
-  return simulation({
-    apiUrl: "/v2",
-    apiSchema: args.apiSchema,
-    initialState: args.initialState,
-    extend: {
-      extendStore: extendDigitalPuddleStore(args.storeOptions),
-      openapiHandlers: createDigitalPuddleHandlers(args.runtime),
-      extendRouter: registerDigitalPuddleAdminRoutes(args.runtime),
-    },
-  });
-}
+export const simulation = () =>
+  createFoundationSimulationServer({
+    port: 3300,
+    simulationContextPage: "/simulation",
+    extendRouter,
+  })();
 ```
 
+`simulation()` takes no arguments. Caller composition options are not present:
+the inherited `extend` seam was removed rather than kept as an empty hook
+(ExecPlan decision D3). `extendRouter` registers the opt-in request logger,
+`/health`, and the private `/_digitalpuddle` routes. Roadmap tasks 1.4.1
+(seeded configuration), 1.4.2 (the store), and 2.1.1 (the OpenAPI mount) add
+their own arguments when they land, which is when the DigitalOcean-specific
+schema, store, handlers, worker, engine adapters, and admin surface arrive.
+
 That is the critical design choice. Simulacrum remains the mixing desk.
-DigitalPuddle supplies the DigitalOcean-specific schema, store, handlers,
-worker, engine adapters, and admin surface.
+DigitalPuddle will supply the DigitalOcean-specific schema, store, handlers,
+worker, engine adapters, and admin surface through those tasks.
 
 ## 5. System context
 
