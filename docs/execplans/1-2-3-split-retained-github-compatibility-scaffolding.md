@@ -632,6 +632,8 @@ To be completed at each milestone and at closure.
     Simulacat Core, and §9 is retitled "Architecture rules for new code";
   - the users' guide, migration guide, and README describe the current server
     and list the breaking changes;
+  - the `check:types` description in `AGENTS.md` no longer names the removed
+    code-generation step;
   - roadmap task 1.2.3 is checked.
 - Evidence: `make fmt` made no further changes; `make markdownlint` and
   `make nixie` pass; the full gate set passes.
