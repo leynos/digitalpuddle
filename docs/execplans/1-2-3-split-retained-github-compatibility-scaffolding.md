@@ -666,7 +666,9 @@ To be completed at each milestone and at closure.
   arguments, and the compile-time API change had no type-level test. Both were
   fixed: §4 now shows the no-argument assembly and cites `D3`, ADR 0005 gained
   a second amendment, and `tests/simulation-contract.test-d.ts` covers the
-  compile-time surface.
+  compile-time surface. A renewed assessment then asked for exact parameter
+  tuples rather than assignability; the test now asserts tuple equality for
+  both functions, and a temporary optional parameter makes the check fail.
 - Budget: cumulative 81 files, 650 code lines, 142 documentation lines, and 8
   configuration lines. The code budget is exactly at its ceiling; every other
   category is below its ceiling.

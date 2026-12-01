@@ -6,13 +6,17 @@ import {simulation} from '../src/index.ts';
 import type * as packageRoot from '../src/index.ts';
 
 type SimulationListening = Awaited<ReturnType<ReturnType<typeof simulation>['listen']>>;
+type Equal<Left, Right> =
+  (<Value>() => Value extends Left ? 1 : 2) extends <Value>() => Value extends Right ? 1 : 2 ? true : false;
 
-// `simulation()` takes no arguments and returns a Foundation simulator.
-const simulationFactory: () => FoundationSimulator<SimulationListening['simulationStore']> = simulation;
-void simulationFactory;
+simulation satisfies () => FoundationSimulator<SimulationListening['simulationStore']>;
+extendRouter satisfies (router: FoundationRouter) => void;
 
-// @ts-expect-error -- simulation() takes no arguments.
-simulation({});
+// Exact tuples: an added optional parameter makes the `true` assignment fail.
+const simulationArity: Equal<Parameters<typeof simulation>, []> = true;
+const routerArity: Equal<Parameters<typeof extendRouter>, [FoundationRouter]> = true;
+void simulationArity;
+void routerArity;
 
 // @ts-expect-error -- GitHubSimulatorArgs is no longer exported from the package root.
 declare const removedGitHubArgs: packageRoot.GitHubSimulatorArgs;
@@ -20,7 +24,3 @@ void removedGitHubArgs;
 // @ts-expect-error -- InitialState is no longer exported from the package root.
 declare const removedInitialState: packageRoot.InitialState;
 void removedInitialState;
-
-// `extendRouter` accepts only the router; the caller-extension parameter is gone.
-const routerExtension: (router: FoundationRouter) => void = extendRouter;
-void routerExtension;
