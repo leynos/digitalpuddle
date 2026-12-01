@@ -24,21 +24,33 @@ _Table 1: Migration-level product differences._
   rather than Simulacat Core.
 - The large imported GitHub repository mock-data payload is no longer part of
   the package shape.
+- The package root exports only `simulation`. The GitHub entity schemas and
+  the `GitHubSimulatorArgs` and `InitialState` types are gone.
+- `simulation()` takes no arguments. Its `initialState`, `apiUrl`,
+  `apiSchema`, and `extend` options were removed with the GitHub fixture store.
+- The former GitHub routes answer `404 {"error":"not found"}`. That
+  includes `/graphql`, `/user`, `/login/oauth/authorize`,
+  `/login/oauth/access_token`, and the REST mock routes.
+- The `generate` and `sync:schema:rest` scripts, the `generate` `Makefile`
+  target, the `schema/` directory, `codegen.ts`, and `sync.ts` were removed.
+- The GitHub-only packages and overrides are no longer dependencies.
 - Future public API work will move toward `/v2` DigitalOcean routes rather
   than broadening GitHub coverage.
 - Future test harnesses should assert through `/_digitalpuddle` and the request
   journal rather than GitHub-specific route behaviour.
 
-## Transitional behaviour
+## Removed inherited behaviour
 
-The current source still contains inherited GitHub fixtures, schemas, REST
-handlers, GraphQL handlers, and tests. That code remains only because it is the
-working Simulacrum adaptation substrate while DigitalPuddle's DigitalOcean
-surface is built.
+Roadmap task 1.2.3 deleted the inherited GitHub surfaces outright: the GraphQL
+endpoint and its code generation, the GitHub REST document and handlers, the
+fixture store, the OAuth stubs, the GitHub entity schemas, and their tests. The
+server now serves only the DigitalPuddle spine: `/health`, the private
+`/_digitalpuddle/capabilities` route, and the `/simulation` route browser,
+which lists the routes that exist.
 
-Consumers should not treat those inherited GitHub surfaces as DigitalPuddle's
-long-term API. They will either be removed, replaced, or moved behind explicit
-transitional fixtures as the roadmap progresses.
+Consumers must not expect the inherited GitHub surfaces to return.
+DigitalPuddle is for DigitalOcean-shaped infrastructure tests; GitHub API tests
+should stay on Simulacat Core.
 
 ## Migration guidance for consumers
 

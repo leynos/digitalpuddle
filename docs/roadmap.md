@@ -70,7 +70,7 @@ outcome keeps later source moves deliberate instead of cosmetic.
   - See `digitalpuddle-technical-design.md` §§4, 7, and 16.
   - Success: new DigitalOcean work lands in target directories without breaking
     the inherited Simulacat tests during the transition.
-- [ ] 1.2.3. Split retained GitHub compatibility scaffolding from DigitalPuddle
+- [x] 1.2.3. Split retained GitHub compatibility scaffolding from DigitalPuddle
       production surfaces.
   - Requires 1.2.2.
   - See `digitalpuddle-technical-design.md` §§4 and 16.

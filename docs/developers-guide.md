@@ -1,7 +1,7 @@
 ---
 scope: Maintainer and contributor workflows for the DigitalPuddle repository,
   covering layout targets, ADR usage, testing expectations, logging, and
-  transitional rules while the codebase adapts from Simulacat Core.
+  architecture rules for new code.
 precedence: Informative companion to docs/digitalpuddle-technical-design.md and
   docs/adrs/*.md; defers to ADRs and the technical design for normative
   architecture decisions.
@@ -11,8 +11,7 @@ precedence: Informative companion to docs/digitalpuddle-technical-design.md and
 
 This guide is for contributors working on the DigitalPuddle codebase. It covers
 repository layout, architectural decisions, development workflow, testing
-expectations, and transitional rules that apply while the codebase is being
-adapted from Simulacat Core.
+expectations, and the architecture rules that apply to new code.
 
 ## 1. Repository shape
 
@@ -62,7 +61,7 @@ Current Architectural Decision Records cover:
 - the DigitalOcean OpenAPI pinning strategy;
 - the v1 product slice that prioritizes DigitalOcean Kubernetes Service (DOKS);
 - deterministic worker and virtual-time rules;
-- the temporary treatment of inherited Simulacat transport coupling;
+- the transitional inherited-boundary decision, now discharged by roadmap 1.2.3;
 - the v1 product boundaries for node pools, Spaces, Droplets, and doctl;
 - the release capability policy for `scriptable`, `engine-backed`, `stubbed`,
   and `unsupported` operations; and
@@ -262,9 +261,10 @@ Use `bun test` for unit and behavioural tests. Keep tests deterministic:
 - validate command-line output when changing startup text;
 - keep request and journal fixtures stable and sorted.
 
-The inherited test suite still validates GitHub-specific behaviour. New
-DigitalPuddle tests should be added alongside the new `/v2`, admin, scenario,
-worker, and journal modules as those modules land.
+The test suite validates the DigitalPuddle spine: the route surface, the
+capability policy and its projections, the runtime contracts, and the package
+surface. New DigitalPuddle tests should be added alongside the new `/v2`,
+admin, scenario, worker, and journal modules as those modules land.
 
 ## 5. Logging and observability
 
@@ -309,7 +309,7 @@ The current implementation keeps the source and projections in:
   helpers;
 - `src/admin/capabilities.ts` for the cached private capability payload;
 - `src/admin/routes.ts` for the private `/_digitalpuddle/capabilities` route;
-- `src/extend-api.ts` for transitional Simulacrum route composition.
+- `src/extend-api.ts` for Simulacrum route composition.
 
 Use these rules when changing classifications:
 
@@ -363,11 +363,9 @@ When changing the pin, refresh script, bundled output, or provenance schema,
 update the artefact and provenance together and add or update `bun:test`
 coverage for both the pure helpers and the command path.
 
-## 9. Transitional architecture rules
+## 9. Architecture rules for new code
 
-The imported Simulacat code embeds GitHub URLs in entities and keeps some HTTP
-details inside handlers. That is acceptable only as a temporary baseline. New
-DigitalPuddle code should follow these rules:
+New DigitalPuddle code should follow these rules:
 
 - keep domain state free of transport URLs unless the upstream API contract
   stores that URL as data;
@@ -377,5 +375,5 @@ DigitalPuddle code should follow these rules:
   logic runs;
 - keep engine side effects in worker-owned adapters, not public handlers.
 
-See [ADR 0005](adrs/adr-0005-transitional-simulacat-boundaries.md) for the
-transition policy.
+See [ADR 0005](adrs/adr-0005-transitional-simulacat-boundaries.md) and its
+2026-12-01 amendment for the decision history.

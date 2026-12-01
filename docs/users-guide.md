@@ -7,7 +7,7 @@ place, and the DigitalOcean `/v2` surface is being built in roadmap order.
 
 ## Current status
 
-The current package is useful as a working Simulacrum adaptation baseline. The
+The current package is useful as a working Simulacrum-backed baseline. The
 DigitalOcean v2 API contract is now pinned in-repo, and the roadmap
 distinguishes what is available now from what is still in flight:
 
@@ -202,10 +202,9 @@ DigitalOcean API contract.
 ## Migration from Simulacat Core
 
 DigitalPuddle is not a drop-in replacement for Simulacat Core. It keeps
-Simulacrum as the backplane, but the product direction changes from GitHub API
-mocking to DigitalOcean API simulation. See
-[Migration from Simulacat Core](migration-from-simulacat-core.md) before moving
-any consumer over.
+Simulacrum as the backplane, and the former GitHub API surface has been
+removed. See [Migration from Simulacat Core](migration-from-simulacat-core.md)
+before moving any consumer over.
 
 ## More information
 

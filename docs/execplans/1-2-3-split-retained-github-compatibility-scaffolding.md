@@ -5,7 +5,7 @@ This ExecPlan (execution plan) is a living document. The sections `Constraints`,
 `Outcomes & retrospective`, `Conformance basis`, and `Verification plan` must
 be kept up to date as work proceeds.
 
-Status: APPROVED (2026-12-01; implementation authorized by the user)
+Status: COMPLETE (2026-12-01; all four milestones implemented and validated)
 
 Branch: `1-2-3-split-retained-github-compatibility-scaffolding`
 
@@ -332,8 +332,15 @@ inventory, and a measured count at every milestone boundary in `Progress`.
   measurement against `e265d6f`: 73 non-ExecPlan paths; 617 code lines added,
   37 documentation lines added, 8 configuration lines added; 5,998 lines
   deleted.
-- [ ] `EP-M4` design, ADRs, guides, README, migration guide, and roadmap
-  updated; roadmap 1.2.3 marked done.
+- [x] (2026-12-01) `EP-M4` design, ADRs, guides, README, migration guide, and
+  roadmap updated; roadmap 1.2.3 marked done. Design §16, ADR 0005, and ADR
+  0008 record the removal; the developers' guide and users' guide describe the
+  current spine; the migration guide lists the breaking changes and the removed
+  behaviour; the README describes the current server. Final cumulative
+  measurement against `e265d6f`: 79 non-ExecPlan paths; 617 code lines added,
+  118 documentation lines added, 8 configuration lines added; 6,052 lines
+  deleted. Every tolerance holds. All gates pass, including `bun run audit` and
+  `make build`.
 
 ## Surprises & discoveries
 
@@ -613,6 +620,39 @@ To be completed at each milestone and at closure.
 - Budget: cumulative 617 code lines, 73 files, 8 configuration lines, and 37
   documentation lines, all within their ceilings.
 
+### `EP-M4` — documentation closed (2026-12-01)
+
+- Delivered:
+  - design §16 now describes the current assembly and the tasks that populate
+    the store, handlers, and first OpenAPI mount;
+  - ADR 0005 records that the inherited boundaries were deleted and that this
+    discharges its last consequence; ADR 0008 records that its `null`,
+    generated-file, and `InitialState` exceptions no longer apply;
+  - the developers' guide no longer frames the repository as adapting from
+    Simulacat Core, and §9 is retitled "Architecture rules for new code";
+  - the users' guide, migration guide, and README describe the current server
+    and list the breaking changes;
+  - roadmap task 1.2.3 is checked.
+- Evidence: `make fmt` made no further changes; `make markdownlint` and
+  `make nixie` pass; the full gate set passes.
+- Budget: cumulative 79 files, 617 code lines, 118 documentation lines, and 8
+  configuration lines, all within their ceilings.
+
+### Retrospective
+
+- What worked: measuring the dependency's actual behaviour before encoding it
+  in the model caught two wrong assumptions early, and the red tests made the
+  deletions safe. The residue checker and package-surface test make the absence
+  of the GitHub stack an assertion rather than a convention.
+- What to improve: the planning estimates for the test lines were low (the
+  plan guessed 420 code lines; the work needed 617 after trimming). A future
+  plan should size the property and table tests from a prototype rather than
+  from a line estimate.
+- Remaining, out of scope: the `bun.lock` workspace label
+  `@simulacrum/github-api-simulator`, and the inert overrides `dompurify`,
+  `protobufjs`, and `@opentelemetry/core`. Roadmap task 2.1.1 owns the first
+  production OpenAPI mount, and task 1.4.2 owns the store.
+
 ## Context and orientation
 
 Inspected base revision: `a21709b` (`origin/main`). This branch now sits on
@@ -815,7 +855,8 @@ Derived requirements:
 - `REQ-docs`: the design, the ADRs, and the guides record the outcome.
   Sources: `AGENTS.md`; the user brief.
 
-Observed gaps:
+Observed gaps (all closed on 2026-12-01 by `EP-M1` to `EP-M4`, and each now
+guarded by the tests named in the trace links):
 
 - `GAP-graphql`: the GraphQL endpoint, code generation, and schemas are
   present.
@@ -1519,3 +1560,12 @@ are out of scope.
 - 2026-12-01: Approved by the user, who instructed that implementation begin
   and continue through the PR babysitting process to equilibrium. The status is
   now APPROVED and the plan authorizes the four milestones.
+- 2026-12-01: Implemented and validated in four commits:
+  - `3ed3cce` removed the GraphQL surface and code generation (`EP-M1`);
+  - `449bf36` removed the GitHub REST surface, store, OAuth stubs, and
+    assembly arguments (`EP-M2`);
+  - `7407f77` removed the GitHub-only dependencies and overrides (`EP-M3`);
+  - the documentation closure (`EP-M4`) follows in its own commit.
+  - The `/simulation` 404 assumption in the 2026-11-30 revision was wrong:
+    Foundation's route browser lists router-extension routes and returns 200.
+    The model, risks, `D6`, and the guides were corrected during `EP-M2`.

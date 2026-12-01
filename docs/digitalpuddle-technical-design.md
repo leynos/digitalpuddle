@@ -719,7 +719,6 @@ src/
     actions.ts
     kubernetes.ts
     unsupported.ts
-    user.ts
   worker/
     scheduler.ts
     clock.ts
@@ -752,18 +751,17 @@ testenv/
 docs/
 ```
 
-The current transitional implementation has introduced the target homes
-incrementally. `src/index.ts` remains the package and build entry-point facade,
-while `src/simulation.ts` owns the Simulacrum server assembly.
-`src/openapi/index.ts` re-exports the existing capability policy and
-projections. Private DigitalPuddle admin routes are owned by
-`src/admin/routes.ts`, with `src/extend-api.ts` kept as the Simulacrum
-composition facade. The first extracted inherited REST handlers live in
-`src/handlers/user.ts`; deeper GitHub compatibility separation remains a
-follow-on task. `src/worker/`, `src/engines/`, `src/journal/`,
-`src/scenarios/`, and `src/cli/` currently contain contracts and no-op
-factories only, so they define boundaries without claiming scheduler, engine,
-persistence, scenario loading, or CLI behaviour that is not implemented yet.
+The current implementation realizes the target homes incrementally.
+`src/index.ts` remains the package and build entry-point facade, while
+`src/simulation.ts` owns the Simulacrum server assembly and registers only the
+DigitalPuddle spine: the opt-in request logger, `/health`, and the private
+`/_digitalpuddle` routes. Roadmap task 1.2.3 removed the inherited GitHub
+baseline, so `src/store/` and `src/handlers/` are populated by roadmap tasks
+1.4.2 and 2.1.1; 2.1.1 owns the first production OpenAPI mount. `src/worker/`,
+`src/engines/`, `src/journal/`, `src/scenarios/`, and `src/cli/` currently
+contain contracts and no-op factories only, so they define boundaries without
+claiming scheduler, engine, persistence, scenario loading, or CLI behaviour
+that is not implemented yet.
 
 ## 17. Testing strategy
 
