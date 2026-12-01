@@ -35,11 +35,11 @@ server assembly to `src/simulation.ts`. Internal OpenAPI work can import from
 `src/openapi/index.ts`, and private `/_digitalpuddle` routes live under
 `src/admin/routes.ts`. New REST handler groups land under `src/handlers/`;
 roadmap task 2.1.1 owns the first production OpenAPI mount, which will compose
-them with the DigitalOcean contract. The `src/store/`, `src/worker/`,
-`src/engines/`, `src/journal/`, `src/scenarios/`, and `src/cli/` directories
-currently expose narrow contracts and no-op factories only; do not wire engine
-side effects or persistence through them until the owned roadmap slice
-implements that behaviour.
+them with the DigitalOcean contract. The `src/worker/`, `src/engines/`,
+`src/journal/`, `src/scenarios/`, and `src/cli/` directories currently expose
+narrow contracts and no-op factories only; do not wire engine side effects or
+persistence through them until the owned roadmap slice implements that
+behaviour.
 
 `src/openapi/artifact.ts` owns `JsonValue` and `jsonValueSchema`, the shared
 runtime boundary for JSON responses. Keep serialization at the handler or

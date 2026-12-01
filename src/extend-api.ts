@@ -7,7 +7,6 @@
  */
 import type {FoundationRouter} from './admin/routes.ts';
 import {extendDigitalPuddleAdminRoutes} from './admin/routes.ts';
-export {registerCapabilitiesRoute} from './admin/routes.ts';
 
 const isStructuredRequestLoggingEnabled = () => {
   const {DIGITALPUDDLE_REQUEST_LOG: requestLog} = process.env;

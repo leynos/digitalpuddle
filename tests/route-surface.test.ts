@@ -146,6 +146,9 @@ const expectResponse = async (baseUrl: string, method: HttpMethod, path: string,
     }
     case 'html': {
       expect(response.headers.get('content-type')).toContain('text/html');
+      const body = await response.text();
+      expect(body).toContain('/health');
+      expect(body).toContain('/_digitalpuddle/capabilities');
       break;
     }
     case 'redirect': {

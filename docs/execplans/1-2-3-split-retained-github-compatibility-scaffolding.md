@@ -337,8 +337,8 @@ inventory, and a measured count at every milestone boundary in `Progress`.
   0008 record the removal; the developers' guide and users' guide describe the
   current spine; the migration guide lists the breaking changes and the removed
   behaviour; the README describes the current server. Final cumulative
-  measurement against `e265d6f`: 79 non-ExecPlan paths; 617 code lines added,
-  118 documentation lines added, 8 configuration lines added; 6,052 lines
+  measurement against `e265d6f`: 80 non-ExecPlan paths; 624 code lines added,
+  119 documentation lines added, 8 configuration lines added; 6,054 lines
   deleted. Every tolerance holds. All gates pass, including `bun run audit` and
   `make build`.
 
@@ -532,6 +532,14 @@ inventory, and a measured count at every milestone boundary in `Progress`.
   under this one. The stack requires linear history, so the ExecPlan commits
   were replayed onto #137 without the earlier merge commit. Date/Author:
   2026-12-01, user; recorded by the planning agent.
+- D11. Decision: accept tsdown's removal of `inlinedDependencies.starfx` rather
+  than restoring it. Rationale: `bun run build` recomputes that field from the
+  modules actually inlined in the bundle, and after the GitHub store is gone
+  the bundle contains no `starfx` code, so the field is empty. It is
+  build-generated metadata with no runtime effect; restoring it would record an
+  inlining that no longer happens. This supersedes the "out of scope" note in
+  `Interfaces and dependencies` for that entry only. Date/Author: 2026-12-01,
+  implementation agent, after the hosted ExecPlan assessment raised it.
 
 ## Outcomes & retrospective
 
@@ -646,8 +654,14 @@ To be completed at each milestone and at closure.
   response-expectation switch gained its exhaustive `never` guard, and the
   request to replace `bun:test` with `node --test` was rejected because
   `AGENTS.md`, the `package.json` test script, and this plan's constraints all
-  require `bun:test`.
-- Budget: cumulative 79 files, 617 code lines, 118 documentation lines, and 8
+  require `bun:test`. The hosted ExecPlan completeness assessment at `fd32112`
+  raised four items: the dead `registerCapabilitiesRoute` re-export was
+  removed; the `inlinedDependencies` disposition was recorded as `D11`; the
+  developers' guide no longer lists `src/store/` among the directories that
+  contain contracts; and the route-browser assertion now checks that `/health`
+  and the capability route are listed. That repair commit supersedes the
+  assessed head, so the assessment is renewed against the new head.
+- Budget: cumulative 80 files, 624 code lines, 119 documentation lines, and 8
   configuration lines, all within their ceilings.
 
 ### Retrospective
@@ -1540,9 +1554,12 @@ Kept, and confirmed not to be GitHub-specific:
   `http-proxy-middleware`, `js-yaml`, `lodash`, `markdown-it`, `proxy-addr`, and
   `qs`.
 
-The inert overrides `dompurify`, `protobufjs`, and `@opentelemetry/core`, and
-the `inlinedDependencies` entry `starfx`, have nothing to do with GitHub and
-are out of scope.
+The inert overrides `dompurify`, `protobufjs`, and `@opentelemetry/core` have
+nothing to do with GitHub and are out of scope. The `inlinedDependencies` entry
+`starfx` is different: tsdown recomputes that field from the bundle on every
+`bun run build`, and it disappeared during `EP-M2` because the bundle no longer
+inlines `starfx` once the GitHub store is gone. It is build-generated metadata
+with no runtime effect, so restoring it would record a false inlining.
 
 ## Revision note
 
