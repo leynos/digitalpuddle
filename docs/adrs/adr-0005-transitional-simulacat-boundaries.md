@@ -38,3 +38,14 @@ side effects, and journal emission.
   logic runs.
 - The roadmap task to split retained GitHub scaffolding from DigitalPuddle
   production surfaces remains required before the first release.
+
+## Amendments
+
+- 2026-12-01: Roadmap task 1.2.3 deleted the inherited GitHub boundaries
+  outright. The REST handlers, fixture store, GraphQL endpoint and code
+  generation, OAuth stubs, entity schemas, and their tests are gone rather than
+  quarantined. This discharges the consequence above that required the split
+  before the first release; the rules for new code still stand.
+- 2026-12-01: `simulation()` takes no parameters. The caller `extend` seam was
+  removed rather than kept as an empty hook; roadmap tasks 1.4.1, 1.4.2, and
+  2.1.1 add their own arguments when they land (ExecPlan decision D3).

@@ -75,28 +75,31 @@ backplane, following the same broad pattern as Simulacat Core:
 4. add private control routes under a separate namespace
 5. drive asynchronous transitions through a deterministic worker
 
-The central assembly should look roughly like this:
+The central assembly currently looks like this:
 
 ```ts
-import { simulation } from "@simulacrum/foundation-simulator";
+import {createFoundationSimulationServer} from "@simulacrum/foundation-simulator";
+import {extendRouter} from "./extend-api.ts";
 
-export function createDigitalPuddleApp(args: DigitalPuddleArgs) {
-  return simulation({
-    apiUrl: "/v2",
-    apiSchema: args.apiSchema,
-    initialState: args.initialState,
-    extend: {
-      extendStore: extendDigitalPuddleStore(args.storeOptions),
-      openapiHandlers: createDigitalPuddleHandlers(args.runtime),
-      extendRouter: registerDigitalPuddleAdminRoutes(args.runtime),
-    },
-  });
-}
+export const simulation = () =>
+  createFoundationSimulationServer({
+    port: 3300,
+    simulationContextPage: "/simulation",
+    extendRouter,
+  })();
 ```
 
+`simulation()` takes no arguments. Caller composition options are not present:
+the inherited `extend` seam was removed rather than kept as an empty hook
+(ExecPlan decision D3). `extendRouter` registers the opt-in request logger,
+`/health`, and the private `/_digitalpuddle` routes. Roadmap tasks 1.4.1
+(seeded configuration), 1.4.2 (the store), and 2.1.1 (the OpenAPI mount) add
+their own arguments when they land, which is when the DigitalOcean-specific
+schema, store, handlers, worker, engine adapters, and admin surface arrive.
+
 That is the critical design choice. Simulacrum remains the mixing desk.
-DigitalPuddle supplies the DigitalOcean-specific schema, store, handlers,
-worker, engine adapters, and admin surface.
+DigitalPuddle will supply the DigitalOcean-specific schema, store, handlers,
+worker, engine adapters, and admin surface through those tasks.
 
 ## 5. System context
 
@@ -719,7 +722,6 @@ src/
     actions.ts
     kubernetes.ts
     unsupported.ts
-    user.ts
   worker/
     scheduler.ts
     clock.ts
@@ -752,18 +754,17 @@ testenv/
 docs/
 ```
 
-The current transitional implementation has introduced the target homes
-incrementally. `src/index.ts` remains the package and build entry-point facade,
-while `src/simulation.ts` owns the Simulacrum server assembly.
-`src/openapi/index.ts` re-exports the existing capability policy and
-projections. Private DigitalPuddle admin routes are owned by
-`src/admin/routes.ts`, with `src/extend-api.ts` kept as the Simulacrum
-composition facade. The first extracted inherited REST handlers live in
-`src/handlers/user.ts`; deeper GitHub compatibility separation remains a
-follow-on task. `src/worker/`, `src/engines/`, `src/journal/`,
-`src/scenarios/`, and `src/cli/` currently contain contracts and no-op
-factories only, so they define boundaries without claiming scheduler, engine,
-persistence, scenario loading, or CLI behaviour that is not implemented yet.
+The current implementation realizes the target homes incrementally.
+`src/index.ts` remains the package and build entry-point facade, while
+`src/simulation.ts` owns the Simulacrum server assembly and registers only the
+DigitalPuddle spine: the opt-in request logger, `/health`, and the private
+`/_digitalpuddle` routes. Roadmap task 1.2.3 removed the inherited GitHub
+baseline, so `src/store/` and `src/handlers/` are populated by roadmap tasks
+1.4.2 and 2.1.1; 2.1.1 owns the first production OpenAPI mount. `src/worker/`,
+`src/engines/`, `src/journal/`, `src/scenarios/`, and `src/cli/` currently
+contain contracts and no-op factories only, so they define boundaries without
+claiming scheduler, engine, persistence, scenario loading, or CLI behaviour
+that is not implemented yet.
 
 ## 17. Testing strategy
 

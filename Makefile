@@ -1,4 +1,4 @@
-.PHONY: all fmt check-fmt typecheck docs-check lint test build clean generate markdownlint \
+.PHONY: all fmt check-fmt typecheck docs-check lint test build clean markdownlint \
 	nixie spelling
 
 MDLINT ?= markdownlint-cli2
@@ -32,8 +32,9 @@ typecheck:
 	bun run check:types
 
 # Zero-tolerance documentation gate: TypeDoc's notDocumented validation over
-# the package entry point (typedoc.json). Runs after typecheck so the
-# generated GraphQL types already exist. Emits no documentation artefacts.
+# the package entry point (typedoc.json). Runs after typecheck so a type error
+# fails the gate before TypeDoc builds its program. Emits no documentation
+# artefacts.
 docs-check: typecheck
 	bun run docs:check
 
@@ -47,10 +48,7 @@ build:
 	bun run build
 
 clean:
-	rm -rf dist src/__generated__/resolvers-types.ts
-
-generate:
-	bun run generate
+	rm -rf dist
 
 markdownlint: spelling # Lint Markdown files and enforce repository spelling
 	find . -type f -name '*.md' -not -path '*/target/*' -not -path '*/node_modules/*' -print0 | xargs -0 $(XARGS_R) $(MDLINT)

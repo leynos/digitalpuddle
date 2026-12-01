@@ -2,16 +2,17 @@
 
 DigitalPuddle is a local DigitalOcean-shaped API simulator for deterministic
 infrastructure tests. It is currently in the initial repository-shaping phase:
-the imported Simulacat Core baseline still runs, and the DigitalOcean `/v2`
-surface is being built in roadmap order.
+the Simulacrum backplane, capability policy, and runtime contracts are in
+place, and the DigitalOcean `/v2` surface is being built in roadmap order.
 
 ## Current status
 
-The current package is useful as a working Simulacrum adaptation baseline. The
+The current package is useful as a working Simulacrum-backed baseline. The
 DigitalOcean v2 API contract is now pinned in-repo, and the roadmap
 distinguishes what is available now from what is still in flight:
 
-- the inherited baseline starts locally and exposes `/simulation`;
+- the server starts locally and exposes `/health`, the private capability
+  matrix, and the `/simulation` route browser;
 - the package metadata, README, design, and roadmap now describe
   DigitalPuddle;
 - the planned public DigitalOcean API root is `/v2`;
@@ -50,18 +51,21 @@ Start the TypeScript example server:
 PORT=3300 bun run start
 ```
 
-The server prints the local route browser:
+The server prints a banner that points at the capability matrix:
 
 ```plaintext
 DigitalPuddle baseline server started at http://localhost:3300
-Visit http://localhost:3300/simulation to view all available routes.
+Inspect http://localhost:3300/_digitalpuddle/capabilities for the supported DigitalOcean operations.
 ```
 
-Confirm the route browser responds:
+Confirm the capability matrix responds:
 
 ```bash
-curl http://localhost:3300/simulation
+curl http://localhost:3300/_digitalpuddle/capabilities
 ```
+
+The route browser at `/simulation` still responds; it lists the routes the
+server registers, which today are `/health` and the capability route.
 
 The built CommonJS CLI is available after `bun run build`:
 
@@ -73,42 +77,6 @@ If the selected port is already in use, both entry points log a startup error
 and exit with code `1`. The CommonJS CLI logs
 `Failed to start the DigitalPuddle simulation server`; the TypeScript example
 logs `Failed to start the DigitalPuddle baseline server`.
-
-## OAuth authorization
-
-The `/login/oauth/authorize` endpoint requires a non-empty `redirect_uri`. The
-`state` and `env` query values are optional. A valid request returns HTTP 302
-and redirects to `redirect_uri` with the development code and any supplied
-`state` and `env` values. An invalid request returns HTTP 400 with
-`{message: 'Invalid authorization query'}`.
-
-## Transitional GraphQL organization query
-
-The inherited GraphQL API is available at `/graphql`. Its root `organizations`
-query returns the seeded organizations in a Relay connection. Use `first` with
-`after` to fetch pages; the response includes `nodes`, `edges`, `pageInfo`, and
-`totalCount`.
-
-```graphql
-query Organizations($first: Int!, $after: String) {
-  organizations(first: $first, after: $after) {
-    nodes {
-      login
-      name
-    }
-    pageInfo {
-      hasNextPage
-      endCursor
-    }
-    totalCount
-  }
-}
-```
-
-For the next page, pass the previous response's `pageInfo.endCursor` as
-`after`. The `pageInfo.hasNextPage` value indicates whether another page is
-available. The inherited Relay connection also accepts `last` and `before` for
-backward pagination.
 
 ## Planned DigitalOcean usage
 
@@ -234,10 +202,9 @@ DigitalOcean API contract.
 ## Migration from Simulacat Core
 
 DigitalPuddle is not a drop-in replacement for Simulacat Core. It keeps
-Simulacrum as the backplane, but the product direction changes from GitHub API
-mocking to DigitalOcean API simulation. See
-[Migration from Simulacat Core](migration-from-simulacat-core.md) before moving
-any consumer over.
+Simulacrum as the backplane, and the former GitHub API surface has been
+removed. See [Migration from Simulacat Core](migration-from-simulacat-core.md)
+before moving any consumer over.
 
 ## More information
 

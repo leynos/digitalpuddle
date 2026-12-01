@@ -9,7 +9,7 @@ app
   .listen(port)
   .then(() => {
     console.log(
-      `DigitalPuddle simulation server started at http://localhost:${port}\nVisit http://localhost:${port}/simulation to view all available routes.`
+      `DigitalPuddle simulation server started at http://localhost:${port}\nInspect http://localhost:${port}/_digitalpuddle/capabilities for the supported DigitalOcean operations.`
     );
   })
   .catch((error) => {

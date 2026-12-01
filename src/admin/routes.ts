@@ -8,14 +8,13 @@
  */
 import type {createFoundationSimulationServer} from '@simulacrum/foundation-simulator';
 
-import type {ExtendedSimulationStore} from '../store/index.ts';
 import {capabilitiesPayload} from './capabilities.ts';
 
 export type FoundationExtendRouter = NonNullable<
   Parameters<typeof createFoundationSimulationServer>[0]['extendRouter']
 >;
 export type FoundationRouter = Parameters<FoundationExtendRouter>[0];
-export type DigitalPuddleAdminRouter = (router: FoundationRouter, simulationStore: ExtendedSimulationStore) => void;
+export type DigitalPuddleAdminRouter = (router: FoundationRouter) => void;
 type CapabilitiesPayloadProvider = typeof capabilitiesPayload;
 
 export const registerCapabilitiesRoute = (
@@ -40,6 +39,6 @@ export const registerCapabilitiesRoute = (
   });
 };
 
-export const extendDigitalPuddleAdminRoutes: DigitalPuddleAdminRouter = (router, _simulationStore) => {
+export const extendDigitalPuddleAdminRoutes: DigitalPuddleAdminRouter = (router) => {
   registerCapabilitiesRoute(router);
 };
