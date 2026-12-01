@@ -25,16 +25,8 @@ describe('getSchema', () => {
     expect(getSchema(tempFile)).toEqual({openapi: '3.1.0', paths: {}});
   });
 
-  it('loads GraphQL schema files as strings', async () => {
-    const tempFile = path.join(os.tmpdir(), `simulacat-schema-${Date.now()}.graphql`);
-    tempPaths.push(tempFile);
-    await fs.writeFile(tempFile, 'type Query { hello: String! }', 'utf8');
-
-    expect(getSchema(tempFile)).toBe('type Query { hello: String! }');
-  });
-
   it('throws when the schema path does not exist', () => {
-    const missingSchema = path.join(os.tmpdir(), 'this-file-does-not-exist.graphql');
+    const missingSchema = path.join(os.tmpdir(), 'this-file-does-not-exist.json');
 
     expect(() => getSchema(missingSchema)).toThrow();
   });
@@ -56,9 +48,9 @@ describe('getSchema', () => {
   });
 
   it('loads bundled schema defaults by name', () => {
-    const schema = getSchema('schema.docs.graphql');
+    const schema = getSchema('api.github.com.json');
 
-    expect(schema).toBeString();
-    expect(schema).toContain('type Query');
+    expect(schema.openapi).toBeString();
+    expect(schema.paths).toBeObject();
   });
 });

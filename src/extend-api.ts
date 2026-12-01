@@ -2,15 +2,14 @@
  * @file Express router extension hooks for the simulation server.
  *
  * This module composes caller-provided router extensions with the built-in
- * routes supplied to `createFoundationSimulationServer`, wiring in GraphQL via
- * `createHandler` and exposing the shared `ExtendedSimulationStore`.
+ * routes supplied to `createFoundationSimulationServer`, exposing the shared
+ * `ExtendedSimulationStore`.
  */
 import type {createFoundationSimulationServer} from '@simulacrum/foundation-simulator';
 import {stringify} from 'node:querystring';
 import {z} from 'zod';
 import {extendDigitalPuddleAdminRoutes} from './admin/routes.ts';
 export {registerCapabilitiesRoute} from './admin/routes.ts';
-import {createHandler} from './graphql/handler.ts';
 import type {ExtendedSimulationStore} from './store/index.ts';
 
 type FoundationExtendRouter = NonNullable<Parameters<typeof createFoundationSimulationServer>[0]['extendRouter']>;
@@ -100,8 +99,6 @@ export const extendRouter =
     });
 
     extendDigitalPuddleAdminRoutes(router, simulationStore);
-
-    router.use('/graphql', createHandler(simulationStore));
 
     router.get(['/login/oauth/authorize'], (request, response) => {
       const query = oauthAuthorizationQuerySchema.safeParse(request.query);

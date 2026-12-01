@@ -1,9 +1,9 @@
-/** @file Filesystem helpers for loading bundled or caller-provided schemas. */
+/** @file Filesystem helpers for loading bundled or caller-provided OpenAPI schemas. */
 import path from 'node:path';
 import fs from 'node:fs';
 import {z} from 'zod';
 
-const schemaDefaults = ['schema.docs-enterprise.graphql', 'schema.docs.graphql', 'api.github.com.json'] as const;
+const schemaDefaults = ['api.github.com.json'] as const;
 const schemaDefaultNames: ReadonlySet<string> = new Set(schemaDefaults);
 export type SchemaFile = (typeof schemaDefaults)[number];
 const openApiSchema = z
@@ -24,19 +24,17 @@ const openApiSchema = z
 type OpenApiSchema = z.infer<typeof openApiSchema>;
 
 /**
- * Loads a bundled schema file or an explicit schema path from disk.
+ * Loads a bundled OpenAPI schema file or an explicit schema path from disk.
  *
  * @example
  * ```ts
  * const restSchema = getSchema('api.github.com.json');
- * const gqlSchema = getSchema('/tmp/schema.docs-enterprise.graphql');
  * ```
  */
 export function getSchema(schemaFile: 'api.github.com.json'): OpenApiSchema;
 export function getSchema(schemaFile: `${string}.json`): OpenApiSchema;
-export function getSchema(schemaFile: 'schema.docs.graphql' | 'schema.docs-enterprise.graphql'): string;
-export function getSchema(schemaFile: string): string | OpenApiSchema;
-export function getSchema(schemaFile: SchemaFile | string): string | OpenApiSchema {
+export function getSchema(schemaFile: string): OpenApiSchema;
+export function getSchema(schemaFile: SchemaFile | string): OpenApiSchema {
   const root = path.join(import.meta.dirname, '..');
   const schemaPath = schemaDefaultNames.has(schemaFile) ? path.join(root, 'schema', schemaFile) : schemaFile;
 
@@ -48,10 +46,6 @@ export function getSchema(schemaFile: SchemaFile | string): string | OpenApiSche
       `Failed to load schema ${schemaFile} from ${schemaPath}: ${error instanceof Error ? error.message : String(error)}`,
       {cause: error}
     );
-  }
-
-  if (!schemaFile.endsWith('.json')) {
-    return fileString;
   }
 
   try {

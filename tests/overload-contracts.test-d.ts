@@ -26,23 +26,10 @@ const customOpenApiSchema: OpenApiSchemaContract = getSchema('custom.json');
 void bundledOpenApiSchema;
 void customOpenApiSchema;
 
-const bundledGraphqlSchema: string = getSchema('schema.docs.graphql');
-const enterpriseGraphqlSchema: string = getSchema('schema.docs-enterprise.graphql');
-void bundledGraphqlSchema;
-void enterpriseGraphqlSchema;
-
 declare const arbitrarySchemaName: string;
-const arbitrarySchema: string | OpenApiSchemaContract = getSchema(arbitrarySchemaName);
+const arbitrarySchema: OpenApiSchemaContract = getSchema(arbitrarySchemaName);
 void arbitrarySchema;
 
 // @ts-expect-error -- A JSON literal returns a parsed schema rather than text.
 const openApiSchemaAsText: string = getSchema('api.github.com.json');
 void openApiSchemaAsText;
-
-// @ts-expect-error -- A general string may select either supported format.
-const arbitrarySchemaAsText: string = getSchema(arbitrarySchemaName);
-void arbitrarySchemaAsText;
-
-// @ts-expect-error -- A named GraphQL schema returns text, not an OpenAPI shape.
-const graphqlSchemaAsOpenApi: OpenApiSchemaContract = getSchema('schema.docs.graphql');
-void graphqlSchemaAsOpenApi;

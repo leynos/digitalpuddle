@@ -5,8 +5,7 @@ This ExecPlan (execution plan) is a living document. The sections `Constraints`,
 `Outcomes & retrospective`, `Conformance basis`, and `Verification plan` must
 be kept up to date as work proceeds.
 
-Status: DRAFT (revised for outright deletion at the user's direction; awaiting
-user approval)
+Status: APPROVED (2026-12-01; implementation authorized by the user)
 
 Branch: `1-2-3-split-retained-github-compatibility-scaffolding`
 
@@ -291,8 +290,20 @@ inventory, and a measured count at every milestone boundary in `Progress`.
   with #119 based on #137. The replayed ExecPlan is byte-identical to the
   previous published head `eb1bc08`. The merge commit and the obsolete
   `typos.toml` refresh commit were dropped.
-- [ ] Plan approved by the user.
-- [ ] `EP-M1` GraphQL surface and code generation removed.
+- [x] (2026-12-01) Plan approved by the user, who instructed that
+  implementation begin and continue through PR babysitting.
+- [x] (2026-12-01) `EP-M1` GraphQL surface and code generation removed:
+  `src/graphql/`, `codegen.ts`, both SDL schemas, `src/__generated__/`, five
+  GraphQL and Relay test files, and the `/graphql` mount are gone, and
+  `make typecheck` is a plain `tsc`. Measured against `e265d6f`, excluding
+  ExecPlans, `bun.lock`, and schema lines: 33 non-ExecPlan paths; 271 code
+  lines added (the two new tests are most of them); 4 configuration lines
+  added; 6 documentation lines added; 2,056 lines deleted. The `/graphql` row
+  was red with status 415 rather than the estimated 200, because Yoga rejects a
+  body-less POST before it reaches a resolver. All seven milestone gates pass:
+  `make check-fmt`, `make typecheck`, `make docs-check`, `make lint`,
+  `CI=true make test` (252 pass, 0 fail, 13 snapshots, 24 files),
+  `make markdownlint`, and `make nixie`.
 - [ ] `EP-M2` GitHub REST, store, OAuth, and assembly arguments removed;
   package root narrowed; startup made honest.
 - [ ] `EP-M3` GitHub-only dependencies and overrides removed; lockfile and
@@ -353,6 +364,12 @@ inventory, and a measured count at every milestone boundary in `Progress`.
 - Observation: `docs/complexity-antipatterns-and-refactoring-strategies.md`,
   named in the task brief, does not exist. Impact: none. Refactoring guidance
   comes from `AGENTS.md` and the Simulacrum guide §§8 and 30.
+- Observation: the CodeGraph MCP tools were advertised as deferred, but every
+  `ToolSearch` query for their schemas returned an empty result while
+  `claude mcp list` reported the server connected. Impact: the plan's
+  pre-deletion impact query could not run. Importer verification used
+  `git grep` instead, which is decisive here because every cross-module
+  reference is an explicit ESM `import` or `export … from`.
 
 ## Decision log
 
@@ -474,7 +491,27 @@ inventory, and a measured count at every milestone boundary in `Progress`.
 
 ## Outcomes & retrospective
 
-Not started. To be completed at each milestone and at closure.
+To be completed at each milestone and at closure.
+
+### `EP-M1` — GraphQL surface removed (2026-12-01)
+
+- Delivered:
+  - the `/graphql` endpoint, the Yoga handler, the Relay helpers, the
+    converters, and the GraphQL-to-entity shapes;
+  - `codegen.ts`, both GraphQL SDL schemas, and the generated
+    `src/__generated__/` directory;
+  - the `generate` script and `Makefile` target, the `__generated__` ignore
+    entries, and the GraphQL schema overrides in Biome and `tsconfig.json`;
+  - five GraphQL and Relay test files, and the GraphQL cases in
+    `tests/utils.test.ts` and `tests/overload-contracts.test-d.ts`.
+- Replaced by `tests/route-surface.test.ts` (the former `/graphql` route
+  answers Foundation's 404) and `tests/github-residue.test.ts` (a pure residue
+  checker over `package.json`, tracked files, and the working tree).
+- Lesson: the red `/graphql` assertion observed 415, not 200, because Yoga
+  refuses a body-less POST. The assertion is on 404, so the exact red status
+  does not change the test.
+- Budget: within every tolerance. Code, configuration, and documentation
+  additions are far below their ceilings, and only inventory paths were deleted.
 
 ## Context and orientation
 
@@ -1364,5 +1401,7 @@ are out of scope.
   - The braces-expiry risk is gone. `D9` now covers only the `minimatch`
     exception, `D10` records the stack, and the comparison base for the
     tolerances is now the stack parent.
-  - The milestones and scope are unchanged. Implementation awaits user
-    approval.
+  - The milestones and scope are unchanged.
+- 2026-12-01: Approved by the user, who instructed that implementation begin
+  and continue through the PR babysitting process to equilibrium. The status is
+  now APPROVED and the plan authorizes the four milestones.

@@ -31,8 +31,8 @@ New DigitalPuddle work should move toward these areas:
 - `src/scenarios/` for scenario schemas and loaders;
 - `src/cli/` for command-line entry points.
 
-The inherited GitHub-oriented `src/graphql`, `src/rest`, and store entity files
-are transitional. Do not expand their public surface unless a review task
+The inherited GitHub-oriented `src/rest` module and store entity files are
+transitional. Do not expand their public surface unless a review task
 explicitly requires keeping the baseline healthy.
 
 The current transitional layout keeps `src/index.ts` as the package-facing
@@ -45,13 +45,6 @@ The `src/worker/`, `src/engines/`, `src/journal/`, `src/scenarios/`, and
 only; do not wire engine side effects or persistence through them until the
 owned roadmap slice implements that behaviour.
 
-### Relay pagination
-
-`applyRelayPagination` in `src/graphql/relay.ts` returns `Page<T>` when called
-without a mapper, preserving the input node type. With a mapper from `T` to
-`R`, it maps nodes in the selected page and returns `Page<R>`. The input list
-still determines `totalCount` and cursor positions.
-
 ### Inherited data and schema utilities
 
 The inherited `src/domain/user.ts` module is transitional. It owns the
@@ -63,24 +56,15 @@ membership URL construction and response-field cleanup.
 
 The inherited `src/utils.ts` module also remains part of the compatibility
 surface. `getSchema` returns the validated OpenAPI shape for a `.json` path
-literal and text for the named GraphQL schema literals. A general `string`
-argument has the union return type because its schema format is not known at
-compile time; callers must narrow the result before using a format-specific
-shape.
+literal or for a schema name bundled with the package.
 
-### Transitional handler and GraphQL contracts
+### Transitional handler contracts
 
 `src/handlers/user.ts` owns the `UserHandler` request, context, and response
 types for the extracted REST user routes. `src/rest/index.ts` composes handler
 groups with the inherited route table and defines the REST error value union.
 The package-facing simulation and its `InitialState` input live in
 `src/simulation.ts`.
-
-`src/graphql/to-graphql-shapes.ts` owns the `GraphQLData` entity shapes, their
-`GraphQLUser`, `GraphQLRepository`, and `GraphQLOrganization` aliases, and the
-connection result types consumed by the entity converters. Converter return
-types are checked in `tests/graphql-contracts.test-d.ts`; handler signatures
-are checked in `tests/user-handler-contracts.test-d.ts`.
 
 `src/openapi/artifact.ts` owns `JsonValue` and `jsonValueSchema`, the shared
 runtime boundary for JSON responses. Keep serialization at the handler or
@@ -133,16 +117,6 @@ make all 2>&1 | tee /tmp/all-digitalpuddle-${BRANCH}.out
 target runs Biome and Oxlint. See
 [ADR 0008](adrs/adr-0008-oxlint-plugin-strategy.md) for rule ownership, pins,
 and the plug-in conflict policy.
-
-### GraphQL code generation
-
-`codegen.ts` reads `schema/schema.docs-enterprise.graphql` and generates
-`src/__generated__/resolvers-types.ts`. Its mapper configuration connects the
-schema's `User`, `Repository`, and `Organization` types to the `GraphQLUser`,
-`GraphQLRepository`, and `GraphQLOrganization` aliases in
-`src/graphql/to-graphql-shapes.ts`. Run `bun run generate` or `make generate`
-after changing the schema or mapper contracts. `make typecheck` also runs code
-generation before TypeScript checks.
 
 ### Patched dependencies
 
@@ -209,8 +183,8 @@ finding fails the build. Run it on its own while writing documentation:
 make docs-check
 ```
 
-`docs-check` depends on `typecheck` because the gate reads the generated
-GraphQL resolver types, so a clean checkout can run it directly.
+`docs-check` depends on `typecheck` so a type error fails the gate before
+TypeDoc builds its program.
 
 The gate checks that:
 
