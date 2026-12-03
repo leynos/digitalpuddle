@@ -5,8 +5,8 @@ This ExecPlan (execution plan) is a living document. The sections `Constraints`,
 `Outcomes & retrospective`, `Conformance basis`, and `Verification plan` must
 be kept up to date as work proceeds.
 
-Status: DRAFT (expert review applied; awaiting user approval and acceptance of
-`D5`)
+Status: DRAFT (expert review applied; `D5` accepted; awaiting user approval of
+the plan)
 
 Branch: `1-3-2-operation-registry-from-pinned-api-contract`
 
@@ -88,8 +88,8 @@ for "the registry":
 ## Constraints
 
 - Implementation begins only after the user explicitly approves this plan.
-  Silence is not approval. Milestone `EP-M4` additionally needs the user to
-  accept the deviation `D5`.
+  Silence is not approval. The user accepted the deviation `D5` on 2026-12-03,
+  so `EP-M4` is no longer gated on it.
 - Simulacrum (`@simulacrum/foundation-simulator`) remains the HTTP backplane.
   This task must not replace, fork, or monkey-patch its routing. It must not
   change what `simulation()` passes as `apiSchema`. The GitHub schema stays the
@@ -437,7 +437,9 @@ Stop and escalate when any of the following occurs:
   alternatives and viability. The panel's verdicts were "Proceed with
   conditions" and "Revise" (twice). All findings are applied in this revision;
   see `Decision log` `D9`.
-- [ ] Plan approved by the user, and `D5` accepted.
+- [x] (2026-12-03) `D5` accepted by the user: option 1, with the refinements
+  recorded in `Decision log`.
+- [ ] Plan approved by the user.
 - [ ] `EP-M0` LemmaScript feasibility prototype and the `make prove`
   scaffolding.
 - [ ] `EP-M1` Split `src/openapi/capabilities.ts` into policy and data modules.
@@ -467,12 +469,33 @@ Stop and escalate when any of the following occurs:
     structure-and-contracts reviewer independently confirmed every new ID in
     Table 1.
   - Impact: `EP-M4` rekeys every entry. See `D2`.
-- Observation: `GET /v2/account/ratelimit` does not exist in the pin.
-  DigitalOcean reports rate limits through the `ratelimit-limit`,
-  `ratelimit-remaining`, and `ratelimit-reset` response headers.
-  - Evidence: the probe found no rate-limit path other than an unrelated
-    monitoring metric.
-  - Impact: `D5`, which needs user acceptance.
+- Observation: `GET /v2/account/ratelimit` does not exist in the pin or in
+  the live DigitalOcean API. Rate-limit state is carried only by the
+  `ratelimit-limit`, `ratelimit-remaining`, and `ratelimit-reset` response
+  headers. The phantom route most likely came from doctl's
+  `doctl account ratelimit` command being mistaken for an API path.
+  - Evidence (pin): no rate-limit path exists among the 620 `/v2`
+    operations, apart from an unrelated monitoring metric. The three headers
+    are reusable components, referenced by every response code of every one
+    of the 620 operations. That includes the shared `too_many_requests` 429
+    response, whose body is
+    `{"id":"too_many_requests","message":"API rate limit exceeded."}`.
+  - Evidence (vendor documentation): the DigitalOcean "Public APIs" reference,
+    under "Rate Limit", documents:
+    - 5,000 requests per hour, and a burst limit of 250 per minute;
+    - rate-limit state reported only through the `ratelimit-*` headers;
+    - `ratelimit-remaining` reaching 0 when the burst limit is hit, even if
+      hourly quota remains;
+    - a `retry-after` header on burst-limited responses.
+
+    The pin's shared 429 component does not declare `retry-after`.
+  - Evidence (clients): doctl's `RunAccountRateLimit`, in
+    `commands/account.go`, calls `accountService.RateLimit` in
+    `do/account.go`. That calls `GET /v2/account` and returns `resp.Rate`
+    from the headers, deliberately tolerating a 429. godo parses
+    `RateLimit-Limit`, `RateLimit-Remaining`, and `RateLimit-Reset` from
+    every response in `godo.go`.
+  - Impact: `D5`, accepted by the user on 2026-12-03.
 - Observation: the pin's operations are regular and unambiguous.
   - It has 635 operations, 620 of them under `/v2`.
   - Every `operationId` is unique.
@@ -632,13 +655,13 @@ Stop and escalate when any of the following occurs:
 
   Date/Author: 2026-11-15, planning agent; revised after review.
 
-- D5. Decision, which requires user acceptance as a proposed deviation:
-  remove `account.getRateLimit` (`GET /v2/account/ratelimit`) from the
-  manifest. State in technical design Table 1 and §8.4 that rate-limit
-  information is served through the rate-limit response headers on every
-  response, not through a route. The upstream identifiers affected are design
-  §8.2 Table 1 row 2, and the roadmap 2.1.1 wording "account, rate-limit,
-  regions…".
+- D5. Decision, accepted by the user on 2026-12-03 as option 1 with the
+  refinements below. Remove `account.getRateLimit`
+  (`GET /v2/account/ratelimit`) from the manifest. State in technical design
+  Table 1 and §8.4 that rate-limit information is served through the rate-limit
+  response headers on every response, not through a route. The upstream
+  identifiers affected are design §8.2 Table 1 row 2, and the roadmap 2.1.1
+  wording "account, rate-limit, regions…".
 
   Options:
   1. Remove the entry, and reword 2.1.1 to "rate-limit headers". This is the
@@ -649,9 +672,26 @@ Stop and escalate when any of the following occurs:
   3. Let the registry tolerate entries absent from the pin. That breaks the
      one-validated-source guarantee.
 
-  `EP-M4` is `BLOCKED` until the user accepts one option.
+  Refinements accepted with option 1:
+  - The user-visible capability is kept. `doctl account ratelimit` works
+    against DigitalPuddle once `GET /v2/account` emits the three headers.
+    2.1.1's client-compatibility acceptance therefore targets that command
+    through `GET /v2/account`, not a route.
+  - 2.1.1 owns the header semantics, not this task:
+    - `ratelimit-remaining` reflects both the hourly window and the
+      per-minute burst window;
+    - `ratelimit-reset` is a Unix epoch value derived from the virtual clock
+      (design §10.2);
+    - burst-limited `429` responses carry `retry-after`, matching the live
+      API even though the pin's shared 429 component omits it;
+    - the `429` body is
+      `{"id":"too_many_requests","message":"API rate limit exceeded."}`.
+  - The rate-limit fault scenarios (design §7.4, "saturate rate limits") use
+    the same header contract.
 
-  Date/Author: 2026-11-15, planning agent.
+  Evidence is recorded under `Surprises & discoveries`.
+
+  Date/Author: 2026-11-15, planning agent. Accepted by the user on 2026-12-03.
 
 - D6. Decision: look up by method and path template using the template's
   *skeleton*, which is the template with parameter names erased. Prose calls
@@ -1533,8 +1573,8 @@ operation registry".
 ### `EP-M4` Reconcile the manifest with the pin, and load it from the artefact
 
 Assigned: `REQ-every-v2-classified`, `REQ-single-source`, `REQ-pin-faithful`,
-`GAP-manifest-drift`, `D2`, and `D5`. This milestone is `BLOCKED` unless the
-user has accepted `D5`.
+`GAP-manifest-drift`, `D2`, and `D5`. The user accepted `D5` (option 1) on
+2026-12-03.
 
 Rekey `src/openapi/v1-capability-manifest.ts` in one atomic change. Old dotted
 IDs become pinned IDs, and paths become pinned templates. `productArea` values
@@ -1704,8 +1744,13 @@ evidence-based instructions.
      return `404`;
    - §7.1: the registry mechanism, the default rule, the excluded
      operations, and a reference to ADR 0009;
-   - §8.2 Table 1: pinned path templates, and the rate-limit row per `D5`;
-   - §8.4: rate-limit headers;
+   - §8.2 Table 1: pinned path templates. Remove the rate-limit row per `D5`,
+     and add a note that `doctl account ratelimit` reads the `ratelimit-*`
+     headers from `GET /v2/account`;
+   - §8.4: the rate-limit header contract from `D5`'s refinements. This
+     covers the three headers on every response, the hourly and burst
+     windows, `ratelimit-reset` as virtual-clock epoch seconds, and
+     `retry-after` on burst-limited `429` responses;
    - §16: the new `src/openapi/` modules and `proofs/`.
 3. Update `docs/developers-guide.md` §7 with the new modules, and add an
    "Operation registry" subsection covering:
@@ -1726,7 +1771,10 @@ evidence-based instructions.
    existing style.
 6. Update `docs/roadmap.md`:
    - mark 1.3.2 `[x]`;
-   - reword 2.1.1 per `D5`;
+   - reword 2.1.1 per `D5`. It becomes "Implement account, regions, sizes,
+     and images routes with DigitalOcean response envelopes and rate-limit
+     headers", and its success criterion gains "`doctl account ratelimit`
+     reports the simulated limits through `GET /v2/account`";
    - amend 2.4.1's success criterion per `D8`.
 7. Search for stale claims and fix every live hit. Completed ExecPlans are
    historical and must not be edited.
@@ -1802,7 +1850,7 @@ set the status to `COMPLETE`.
 - Evidence: the exact counts are asserted; the adapter failure tests and the
   end-to-end admin test pass.
 - Conformance checks:
-  - `D5` has been accepted;
+  - the manifest follows `D5` (accepted on 2026-12-03);
   - the artefact is unmodified;
   - the only observable change is to the admin rows.
 - Recovery: revert both commits together.
@@ -2146,3 +2194,15 @@ tools are Dafny 4.11.0, Z3 4.12.1, and the .NET SDK.
   `path-template-collision`). The remaining work is unchanged in scope, except
   for the removal of `buildUnsupportedOperationLookup` and the retyping of
   `toUnsupportedOperationResponse`.
+- 2026-12-03: the user accepted `D5`, option 1, with refinements, after the
+  evidence was verified against the pin, DigitalOcean's rate-limit
+  documentation, and the doctl and godo sources.
+  - Updated `Surprises & discoveries` with that evidence.
+  - Recorded the refinements in `D5`: the doctl compatibility target via
+    `GET /v2/account`, and the header semantics owned by 2.1.1.
+  - Removed the `D5` gate on `EP-M4`.
+  - Made the design §8.2 and §8.4 edits and the 2.1.1 rewording in `EP-M7`
+    concrete.
+
+  There is no change to scope, milestones, interfaces, or verification
+  obligations.
