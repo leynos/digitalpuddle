@@ -86,3 +86,13 @@ its `allowInTypeGuards` option permits type predicates to discriminate
 - [Oxlint built-in plug-ins](https://oxc.rs/docs/guide/usage/linter/plugins.html)
 - [ai-deslop README](https://github.com/maharshi365/deslop)
 - [Simulacat Core PR 121](https://github.com/leynos/simulacat-core/pull/121)
+
+## Amendments
+
+- 2026-12-01: Roadmap task 1.2.3 removed the GitHub REST and GraphQL
+  contracts, the `src/__generated__/` directory, and the exported
+  `InitialState` type. The sentences above about REST and GraphQL contracts
+  preserving JSON `null`, about generated files being excluded, and about the
+  `deslop/no-pass-through-type-alias` exception no longer describe this
+  repository. The remaining policy exceptions are the ones still present in
+  `.oxlintrc.json` and the current source.

@@ -2,7 +2,7 @@
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "jsPlugins": ["ai-deslop"],
   "plugins": ["eslint", "typescript", "oxc", "unicorn"],
-  "ignorePatterns": ["dist/**", "node_modules/**", "src/__generated__/**", "bin/rimraf-standalone.js"],
+  "ignorePatterns": ["dist/**", "node_modules/**", "bin/rimraf-standalone.js"],
   "categories": {
     "correctness": "off",
     "nursery": "off",

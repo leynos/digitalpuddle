@@ -160,7 +160,7 @@ clarity, strictness, and reproducibility goals used elsewhere in this guide.
 - **Project scripts (Bun)**:
   - `fmt`: `bunx @biomejs/biome format --write .`
   - `lint`: `bunx @biomejs/biome lint .`
-  - `check:types`: `bun run generate && bunx tsc --noEmit`
+  - `check:types`: `bunx tsc --noEmit`
   - `test`: `bun test --max-concurrency=1 tests`
 
 ### Compiler Configuration

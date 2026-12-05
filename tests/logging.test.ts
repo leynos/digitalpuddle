@@ -1,13 +1,10 @@
-/** @file Unit tests for structured request logging and REST error logging helpers. */
+/** @file Unit tests for structured request logging. */
 import {afterEach, beforeEach, describe, expect, it} from 'bun:test';
 import type {NextFunction} from 'express';
-import type {SimulationHandlers} from '@simulacrum/foundation-simulator';
 import {z} from 'zod';
 import {registerStructuredRequestLogger} from '../src/extend-api.ts';
-import {errorDetails, logRestHandlerError, withErrorLogging, withErrorLoggingForHandlers} from '../src/rest/index.ts';
 
 type FoundationRouter = Parameters<typeof registerStructuredRequestLogger>[0];
-type SimulationHandler = SimulationHandlers[string];
 type MockRequest = {
   method: string;
   path: string;
@@ -26,20 +23,6 @@ type CapturingRouter = {use: (fn: CapturedMiddleware) => void};
 const asFoundationRouter = (router: CapturingRouter): FoundationRouter => router as FoundationRouter;
 
 const noopNext: NextFunction = () => {};
-
-// SAFETY: These test handlers do not inspect the framework callback argument.
-const stubSimulationRoute = {} as Parameters<SimulationHandler>[4];
-
-const stubArgs = (): Parameters<SimulationHandler> => [
-  // SAFETY: The wrapped handlers in these tests do not inspect the request context.
-  {} as Parameters<SimulationHandler>[0],
-  // SAFETY: The wrapped handlers in these tests do not inspect the request.
-  {} as Parameters<SimulationHandler>[1],
-  // SAFETY: The wrapped handlers in these tests do not inspect the response.
-  {} as Parameters<SimulationHandler>[2],
-  noopNext,
-  stubSimulationRoute
-];
 
 const createMockResponse = (): MockResponse => {
   const finishListeners: Array<() => void> = [];
@@ -73,13 +56,6 @@ const requireFirstLine = (lines: readonly string[]): string => {
   return firstLine;
 };
 
-const requireHandler = (handler: SimulationHandler | undefined): SimulationHandler => {
-  if (handler === undefined) {
-    throw new Error('expected handler was not registered');
-  }
-  return handler;
-};
-
 const responseLogSchema = z.object({
   event: z.literal('digitalpuddle.http.response'),
   method: z.string(),
@@ -87,16 +63,6 @@ const responseLogSchema = z.object({
   status: z.number(),
   durationMs: z.number()
 });
-const errorLogSchema = z.object({
-  event: z.literal('digitalpuddle.rest.handler.error'),
-  operationId: z.string(),
-  error: z.object({name: z.string(), message: z.string(), stack: z.string().optional()})
-});
-const successfulHandler: SimulationHandler = async () => ({
-  status: 200,
-  json: {ok: true}
-});
-const successfulHandlerResultSchema = z.object({status: z.number(), json: z.object({ok: z.boolean()})});
 
 describe('registerStructuredRequestLogger', () => {
   let previousRequestLog: string | undefined;
@@ -336,108 +302,5 @@ describe('registerStructuredRequestLogger', () => {
     const rawPayload = JSON.parse(firstLine);
     const payload = responseLogSchema.parse(rawPayload);
     expect(payload.path).toBe('/');
-  });
-});
-
-describe('REST error logging helpers', () => {
-  let originalConsoleError: typeof console.error;
-
-  beforeEach(() => {
-    originalConsoleError = console.error.bind(console);
-  });
-
-  afterEach(() => {
-    console.error = originalConsoleError;
-  });
-
-  it('errorDetails returns name and message for Error instances', () => {
-    const error = new Error('boom');
-    expect(errorDetails(error)).toEqual({
-      name: error.name,
-      message: error.message
-    });
-  });
-
-  it('errorDetails returns NonError envelope for non-Error values', () => {
-    expect(errorDetails(42)).toEqual({
-      name: 'NonError',
-      message: '42'
-    });
-  });
-
-  it('logRestHandlerError writes structured JSON to console.error', () => {
-    const lines: string[] = [];
-    console.error = (message?: string) => {
-      lines.push(message ?? '');
-    };
-
-    logRestHandlerError('my.operation', new Error('failed'));
-
-    expect(lines).toHaveLength(1);
-    const payload = errorLogSchema.parse(JSON.parse(requireFirstLine(lines)));
-    expect(payload.event).toBe('digitalpuddle.rest.handler.error');
-    expect(payload.operationId).toBe('my.operation');
-    expect(payload.error.name).toBe('Error');
-    expect(payload.error.message).toBe('failed');
-    expect(payload.error.stack).toBeUndefined();
-  });
-
-  it('withErrorLogging returns the handler result when the handler succeeds', async () => {
-    const wrapped = withErrorLogging('ok.op', successfulHandler);
-
-    const result = await wrapped(...stubArgs());
-    expect(successfulHandlerResultSchema.parse(result)).toEqual({
-      status: 200,
-      json: {ok: true}
-    });
-  });
-
-  it('withErrorLogging logs and rethrows when the handler throws', async () => {
-    const lines: string[] = [];
-    console.error = (message?: string) => {
-      lines.push(message ?? '');
-    };
-
-    const wrapped = withErrorLogging('bad.op', async () => {
-      throw new Error('nope');
-    });
-
-    await expect(wrapped(...stubArgs())).rejects.toThrow('nope');
-
-    expect(lines).toHaveLength(1);
-    const payload = errorLogSchema.parse(JSON.parse(requireFirstLine(lines)));
-    expect(payload.event).toBe('digitalpuddle.rest.handler.error');
-    expect(payload.operationId).toBe('bad.op');
-  });
-
-  it('withErrorLoggingForHandlers wraps every handler in the map', async () => {
-    const lines: string[] = [];
-    console.error = (message?: string) => {
-      lines.push(message ?? '');
-    };
-
-    const handlers: SimulationHandlers = {
-      alpha: async () => {},
-      beta: async () => {
-        throw new Error('beta failed');
-      }
-    };
-    const wrapped = withErrorLoggingForHandlers(handlers);
-
-    const wrappedAlpha = requireHandler(wrapped['alpha']);
-    const wrappedBeta = requireHandler(wrapped['beta']);
-
-    expect(wrappedAlpha).not.toBe(handlers['alpha']);
-    expect(wrappedBeta).not.toBe(handlers['beta']);
-
-    await wrappedAlpha(...stubArgs());
-    expect(lines).toHaveLength(0);
-
-    await expect(wrappedBeta(...stubArgs())).rejects.toThrow('beta failed');
-    expect(lines).toHaveLength(1);
-    const firstLine = requireFirstLine(lines);
-    const rawPayload = JSON.parse(firstLine);
-    const payload = errorLogSchema.parse(rawPayload);
-    expect(payload.operationId).toBe('beta');
   });
 });

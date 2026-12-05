@@ -1,26 +1,12 @@
 /**
  * @file Express router extension hooks for the simulation server.
  *
- * This module composes caller-provided router extensions with the built-in
- * routes supplied to `createFoundationSimulationServer`, wiring in GraphQL via
- * `createHandler` and exposing the shared `ExtendedSimulationStore`.
+ * This module registers DigitalPuddle's own routes on the router that
+ * `createFoundationSimulationServer` supplies: the opt-in structured request
+ * logger, `/health`, and the private admin routes.
  */
-import type {createFoundationSimulationServer} from '@simulacrum/foundation-simulator';
-import {stringify} from 'node:querystring';
-import {z} from 'zod';
+import type {FoundationRouter} from './admin/routes.ts';
 import {extendDigitalPuddleAdminRoutes} from './admin/routes.ts';
-export {registerCapabilitiesRoute} from './admin/routes.ts';
-import {createHandler} from './graphql/handler.ts';
-import type {ExtendedSimulationStore} from './store/index.ts';
-
-type FoundationExtendRouter = NonNullable<Parameters<typeof createFoundationSimulationServer>[0]['extendRouter']>;
-type FoundationRouter = Parameters<FoundationExtendRouter>[0];
-
-const oauthAuthorizationQuerySchema = z.object({
-  redirect_uri: z.string().min(1),
-  state: z.string().optional(),
-  env: z.string().optional()
-});
 
 const isStructuredRequestLoggingEnabled = () => {
   const {DIGITALPUDDLE_REQUEST_LOG: requestLog} = process.env;
@@ -72,67 +58,19 @@ export const registerStructuredRequestLogger = (router: FoundationRouter) => {
 };
 
 /**
- * Wraps a caller-provided router extension with Simulacat Core's built-in
- * routes.
+ * Registers DigitalPuddle's built-in routes on the Foundation router.
  *
  * @example
  * ```ts
- * const router = extendRouter((app) => {
- *   app.get('/hello', (_request, response) => response.json({ok: true}));
- * });
+ * const app = createFoundationSimulationServer({extendRouter})();
  * ```
  */
-export const extendRouter =
-  (
-    extend:
-      | ((router: Parameters<FoundationExtendRouter>[0], simulationStore: ExtendedSimulationStore) => void)
-      | undefined
-  ) =>
-  (router: Parameters<FoundationExtendRouter>[0], simulationStore: ExtendedSimulationStore) => {
-    registerStructuredRequestLogger(router);
+export const extendRouter = (router: FoundationRouter) => {
+  registerStructuredRequestLogger(router);
 
-    if (extend) {
-      extend(router, simulationStore);
-    }
+  router.get('/health', (_, response) => {
+    response.send({status: 'ok'});
+  });
 
-    router.get('/health', (_, response) => {
-      response.send({status: 'ok'});
-    });
-
-    extendDigitalPuddleAdminRoutes(router, simulationStore);
-
-    router.use('/graphql', createHandler(simulationStore));
-
-    router.get(['/login/oauth/authorize'], (request, response) => {
-      const query = oauthAuthorizationQuerySchema.safeParse(request.query);
-      if (!query.success) {
-        return response.status(400).json({message: 'Invalid authorization query'});
-      }
-
-      const {redirect_uri, state, env} = query.data;
-      const code = 'dev_code';
-      const qs = stringify({
-        code,
-        env,
-        state
-      });
-
-      const routerUrl = `${redirect_uri}?${qs}`;
-      response.status(302).redirect(routerUrl);
-    });
-
-    router.post(['/login/oauth/access_token', '/api/v3/app/installations/:id/access_tokens'], (_request, response) => {
-      // for /login/oauth/access_token
-      const access_token = 'dev_access_token';
-      // for /app/installations/:id/access_tokens
-      const token = 'dev_token';
-      const refresh_token = 'dev_refresh_token';
-      const repository_selection = 'all';
-      response.status(200).json({
-        access_token,
-        refresh_token,
-        token,
-        repository_selection
-      });
-    });
-  };
+  extendDigitalPuddleAdminRoutes(router);
+};

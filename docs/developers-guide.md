@@ -1,7 +1,7 @@
 ---
 scope: Maintainer and contributor workflows for the DigitalPuddle repository,
   covering layout targets, ADR usage, testing expectations, logging, and
-  transitional rules while the codebase adapts from Simulacat Core.
+  architecture rules for new code.
 precedence: Informative companion to docs/digitalpuddle-technical-design.md and
   docs/adrs/*.md; defers to ADRs and the technical design for normative
   architecture decisions.
@@ -11,8 +11,7 @@ precedence: Informative companion to docs/digitalpuddle-technical-design.md and
 
 This guide is for contributors working on the DigitalPuddle codebase. It covers
 repository layout, architectural decisions, development workflow, testing
-expectations, and transitional rules that apply while the codebase is being
-adapted from Simulacat Core.
+expectations, and the architecture rules that apply to new code.
 
 ## 1. Repository shape
 
@@ -31,56 +30,16 @@ New DigitalPuddle work should move toward these areas:
 - `src/scenarios/` for scenario schemas and loaders;
 - `src/cli/` for command-line entry points.
 
-The inherited GitHub-oriented `src/graphql`, `src/rest`, and store entity files
-are transitional. Do not expand their public surface unless a review task
-explicitly requires keeping the baseline healthy.
-
-The current transitional layout keeps `src/index.ts` as the package-facing
-facade and moves server assembly to `src/simulation.ts`. Internal OpenAPI work
-can import from `src/openapi/index.ts`, private `/_digitalpuddle` routes live
-under `src/admin/routes.ts`, and new REST handler groups should land under
-`src/handlers/` before they are composed by the inherited `src/rest` adapter.
-The `src/worker/`, `src/engines/`, `src/journal/`, `src/scenarios/`, and
-`src/cli/` directories currently expose narrow contracts and no-op factories
-only; do not wire engine side effects or persistence through them until the
-owned roadmap slice implements that behaviour.
-
-### Relay pagination
-
-`applyRelayPagination` in `src/graphql/relay.ts` returns `Page<T>` when called
-without a mapper, preserving the input node type. With a mapper from `T` to
-`R`, it maps nodes in the selected page and returns `Page<R>`. The input list
-still determines `totalCount` and cursor positions.
-
-### Inherited data and schema utilities
-
-The inherited `src/domain/user.ts` module is transitional. It owns the
-`AuthenticatedUser` value shape independently of the store. Its `normalizeUser`
-overload preserves that shape for valid input. For `RawAuthenticatedUser`
-input, it returns `NormalizedAuthenticatedUser`, with a numeric `id` and
-string-array `organizations` after normalization. The REST adapter owns
-membership URL construction and response-field cleanup.
-
-The inherited `src/utils.ts` module also remains part of the compatibility
-surface. `getSchema` returns the validated OpenAPI shape for a `.json` path
-literal and text for the named GraphQL schema literals. A general `string`
-argument has the union return type because its schema format is not known at
-compile time; callers must narrow the result before using a format-specific
-shape.
-
-### Transitional handler and GraphQL contracts
-
-`src/handlers/user.ts` owns the `UserHandler` request, context, and response
-types for the extracted REST user routes. `src/rest/index.ts` composes handler
-groups with the inherited route table and defines the REST error value union.
-The package-facing simulation and its `InitialState` input live in
-`src/simulation.ts`.
-
-`src/graphql/to-graphql-shapes.ts` owns the `GraphQLData` entity shapes, their
-`GraphQLUser`, `GraphQLRepository`, and `GraphQLOrganization` aliases, and the
-connection result types consumed by the entity converters. Converter return
-types are checked in `tests/graphql-contracts.test-d.ts`; handler signatures
-are checked in `tests/user-handler-contracts.test-d.ts`.
+The current layout keeps `src/index.ts` as the package-facing facade and moves
+server assembly to `src/simulation.ts`. Internal OpenAPI work can import from
+`src/openapi/index.ts`, and private `/_digitalpuddle` routes live under
+`src/admin/routes.ts`. New REST handler groups land under `src/handlers/`;
+roadmap task 2.1.1 owns the first production OpenAPI mount, which will compose
+them with the DigitalOcean contract. The `src/worker/`, `src/engines/`,
+`src/journal/`, `src/scenarios/`, and `src/cli/` directories currently expose
+narrow contracts and no-op factories only; do not wire engine side effects or
+persistence through them until the owned roadmap slice implements that
+behaviour.
 
 `src/openapi/artifact.ts` owns `JsonValue` and `jsonValueSchema`, the shared
 runtime boundary for JSON responses. Keep serialization at the handler or
@@ -102,7 +61,7 @@ Current Architectural Decision Records cover:
 - the DigitalOcean OpenAPI pinning strategy;
 - the v1 product slice that prioritizes DigitalOcean Kubernetes Service (DOKS);
 - deterministic worker and virtual-time rules;
-- the temporary treatment of inherited Simulacat transport coupling;
+- the transitional inherited-boundary decision, now discharged by roadmap 1.2.3;
 - the v1 product boundaries for node pools, Spaces, Droplets, and doctl;
 - the release capability policy for `scriptable`, `engine-backed`, `stubbed`,
   and `unsupported` operations; and
@@ -133,16 +92,6 @@ make all 2>&1 | tee /tmp/all-digitalpuddle-${BRANCH}.out
 target runs Biome and Oxlint. See
 [ADR 0008](adrs/adr-0008-oxlint-plugin-strategy.md) for rule ownership, pins,
 and the plug-in conflict policy.
-
-### GraphQL code generation
-
-`codegen.ts` reads `schema/schema.docs-enterprise.graphql` and generates
-`src/__generated__/resolvers-types.ts`. Its mapper configuration connects the
-schema's `User`, `Repository`, and `Organization` types to the `GraphQLUser`,
-`GraphQLRepository`, and `GraphQLOrganization` aliases in
-`src/graphql/to-graphql-shapes.ts`. Run `bun run generate` or `make generate`
-after changing the schema or mapper contracts. `make typecheck` also runs code
-generation before TypeScript checks.
 
 ### Patched dependencies
 
@@ -209,8 +158,8 @@ finding fails the build. Run it on its own while writing documentation:
 make docs-check
 ```
 
-`docs-check` depends on `typecheck` because the gate reads the generated
-GraphQL resolver types, so a clean checkout can run it directly.
+`docs-check` depends on `typecheck` so a type error fails the gate before
+TypeDoc builds its program.
 
 The gate checks that:
 
@@ -229,11 +178,9 @@ Nothing is written to disk: `emit` is `none`, so the gate produces no
 documentation artefacts and no output when it passes.
 
 `validation.notExported` is deliberately off. Turning it on would require the
-store generics, the zod schema constants and the foundation router alias to
-join the published surface, and each export pulls in the next layer of
-internals. The named `GitHub*` output types remain the public vocabulary, and
-zod schema constants are tagged `@internal` so their inferred field types stay
-out of the documented surface.
+Foundation router alias and the internal store generics to join the published
+surface, and each export pulls in the next layer of internals. The package root
+exports only `simulation`; internal aliases stay out of the documented surface.
 
 `tests/docs-gate-contract.test.ts` asserts the chain that runs the gate: the CI
 job builds the `all` goal unconditionally, `all` requires `docs-check`,
@@ -266,9 +213,9 @@ removing any link fails a test.
 CI runs `bun run audit` after the gates, which wraps `bun audit` in
 `scripts/run-audit.mjs` and fails on any advisory that
 `security/audit-exceptions.json` does not cover. Almost every advisory this
-repository sees is transitive, through `@graphql-codegen/cli`, `express` or the
-simulator packages, so there is no direct dependency to bump. The `overrides`
-block in `package.json` answers those.
+repository sees is transitive, through `express`, `typedoc`, or the simulator
+packages, so there is no direct dependency to bump. The `overrides` block in
+`package.json` answers those.
 
 An override applies to every dependent package at once, so before adding or
 raising one, check the range each dependent declares rather than merely its
@@ -281,11 +228,10 @@ vulnerable version over forcing a version past its declared range.
 Each exception is a dated ledger entry, and an expired or undated entry fails
 the gate, so no exception can outlive its review. One advisory is covered:
 `minimatch` (GHSA-g3hv-75wg-m249), until 2027-01-07. It reaches the tree only
-through two dev-only paths, `typedoc` and
-`@graphql-codegen/cli > graphql-config`, and is explained in
+through `typedoc`, a dev-only path, and is explained in
 `docs/dependency-policy-exception-minimatch-globparts.md`. The exception ends
 when a `typedoc` release accepts `minimatch` 11 and the lockfile resolves
-11.0.1 or later for both paths.
+11.0.1 or later for that path.
 
 When an advisory is withdrawn upstream, `bun audit` stops reporting it, but its
 ledger entry still expires and fails the gate. Retire the entry and its policy
@@ -315,9 +261,10 @@ Use `bun test` for unit and behavioural tests. Keep tests deterministic:
 - validate command-line output when changing startup text;
 - keep request and journal fixtures stable and sorted.
 
-The inherited test suite still validates GitHub-specific behaviour. New
-DigitalPuddle tests should be added alongside the new `/v2`, admin, scenario,
-worker, and journal modules as those modules land.
+The test suite validates the DigitalPuddle spine: the route surface, the
+capability policy and its projections, the runtime contracts, and the package
+surface. New DigitalPuddle tests should be added alongside the new `/v2`,
+admin, scenario, worker, and journal modules as those modules land.
 
 ## 5. Logging and observability
 
@@ -362,7 +309,7 @@ The current implementation keeps the source and projections in:
   helpers;
 - `src/admin/capabilities.ts` for the cached private capability payload;
 - `src/admin/routes.ts` for the private `/_digitalpuddle/capabilities` route;
-- `src/extend-api.ts` for transitional Simulacrum route composition.
+- `src/extend-api.ts` for Simulacrum route composition.
 
 Use these rules when changing classifications:
 
@@ -416,11 +363,9 @@ When changing the pin, refresh script, bundled output, or provenance schema,
 update the artefact and provenance together and add or update `bun:test`
 coverage for both the pure helpers and the command path.
 
-## 9. Transitional architecture rules
+## 9. Architecture rules for new code
 
-The imported Simulacat code embeds GitHub URLs in entities and keeps some HTTP
-details inside handlers. That is acceptable only as a temporary baseline. New
-DigitalPuddle code should follow these rules:
+New DigitalPuddle code should follow these rules:
 
 - keep domain state free of transport URLs unless the upstream API contract
   stores that URL as data;
@@ -430,5 +375,5 @@ DigitalPuddle code should follow these rules:
   logic runs;
 - keep engine side effects in worker-owned adapters, not public handlers.
 
-See [ADR 0005](adrs/adr-0005-transitional-simulacat-boundaries.md) for the
-transition policy.
+See [ADR 0005](adrs/adr-0005-transitional-simulacat-boundaries.md) and its
+2026-12-01 amendment for the decision history.

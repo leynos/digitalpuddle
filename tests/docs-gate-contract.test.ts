@@ -310,7 +310,7 @@ describe('documentation gate wiring', () => {
     expect(makefileRules.get('all')?.prerequisites).toContain('docs-check');
   });
 
-  it('generates the resolver types before the gate reads them', () => {
+  it('type-checks the package before the gate reads it', () => {
     expect(makefileRules.get('docs-check')?.prerequisites).toContain('typecheck');
   });
 

@@ -6,9 +6,10 @@ https://deepwiki.com/leynos/digitalpuddle)
 *A local DigitalOcean-shaped API simulator for deterministic infrastructure
 tests.*
 
-DigitalPuddle is being adapted from Simulacat Core, a Simulacrum-based GitHub
-API simulator. Its target is a narrow, hostile, and repeatable DigitalOcean v2
-simulation for Nile Valley and Terratest-driven infrastructure workflows.
+DigitalPuddle began as an adaptation of Simulacat Core, a Simulacrum-based
+GitHub API simulator, and no longer serves GitHub routes. Its target is a
+narrow, hostile, and repeatable DigitalOcean v2 simulation for Nile Valley and
+Terratest-driven infrastructure workflows.
 
 ______________________________________________________________________
 
@@ -33,9 +34,10 @@ ______________________________________________________________________
 
 ## Quick start
 
-DigitalPuddle is in its initial repository-shaping phase. The current codebase
-still contains the inherited Simulacrum/Simulacat implementation while the
-DigitalOcean `/v2` surface is built out according to the roadmap.
+DigitalPuddle is in its initial repository-shaping phase. The server currently
+exposes the DigitalPuddle spine — `/health`, the private capability matrix, and
+the `/simulation` route browser — while the DigitalOcean `/v2` surface is built
+out according to the roadmap.
 
 ### Installation
 
@@ -54,12 +56,12 @@ PORT=3300 bun run start
 In another shell, confirm the server is responding:
 
 ```bash
-curl http://localhost:3300/simulation
+curl http://localhost:3300/_digitalpuddle/capabilities
 ```
 
-That bootstraps the inherited simulator today. The planned DigitalPuddle entry
-point will expose DigitalOcean-shaped routes under `/v2` plus private harness
-routes under `/_digitalpuddle`.
+That returns the capability matrix. The planned DigitalPuddle entry point will
+expose DigitalOcean-shaped routes under `/v2`; private harness routes already
+live under `/_digitalpuddle`.
 
 ______________________________________________________________________
 
@@ -83,8 +85,8 @@ ______________________________________________________________________
 
 ## Project status
 
-DigitalPuddle is not yet a complete DigitalOcean simulator. The repository has
-been imported from Simulacat Core and is being narrowed toward the design in
+DigitalPuddle is not yet a complete DigitalOcean simulator. The inherited
+GitHub baseline has been removed, and the remaining work follows the design in
 review-sized slices. The first useful release focuses on Nile Valley's DOKS
 path rather than broad DigitalOcean emulation.
 
@@ -95,7 +97,7 @@ ______________________________________________________________________
 - [Users' guide](docs/users-guide.md) — current baseline usage, planned `/v2`
   usage, scenarios, and admin routes.
 - [Migration from Simulacat Core](docs/migration-from-simulacat-core.md) —
-  breaking changes and transition guidance.
+  breaking changes and removal guidance.
 - [Developers' guide](docs/developers-guide.md) — repository workflow,
   architecture rules, testing, and observability.
 - [Technical design](docs/digitalpuddle-technical-design.md) — architecture,
