@@ -51,14 +51,19 @@ describe('router extension tests', () => {
         unsupported: expect.any(String)
       })
     );
+    expect(body.rows).toHaveLength(25);
     expect(body.rows).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
-          operationId: 'kubernetes.createCluster',
+          operationId: 'kubernetes_create_cluster',
           capability: 'engine-backed'
         }),
         expect.objectContaining({
-          operationId: 'droplets.list',
+          operationId: 'sshKeys_list',
+          path: '/v2/account/keys'
+        }),
+        expect.objectContaining({
+          operationId: 'droplets_list',
           capability: 'unsupported',
           unsupported: {behaviour: 'not-implemented'}
         })

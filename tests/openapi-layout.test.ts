@@ -30,7 +30,7 @@ describe('OpenAPI layout compatibility', () => {
     expect(buildCapabilityMatrix(v1CapabilityManifest)).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
-          operationId: 'kubernetes.listClusters',
+          operationId: 'kubernetes_list_clusters',
           capability: 'scriptable'
         })
       ])

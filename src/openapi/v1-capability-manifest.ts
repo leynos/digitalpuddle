@@ -62,7 +62,7 @@ const validateV1CapabilityManifest = (
 
 export const v1CapabilityManifest = validateV1CapabilityManifest([
   {
-    operationId: 'account.get',
+    operationId: 'account_get',
     method: 'GET',
     path: '/v2/account',
     capability: 'scriptable',
@@ -71,16 +71,7 @@ export const v1CapabilityManifest = validateV1CapabilityManifest([
     runtime: scriptableRuntime
   },
   {
-    operationId: 'account.getRateLimit',
-    method: 'GET',
-    path: '/v2/account/ratelimit',
-    capability: 'scriptable',
-    releaseStage: 'v1',
-    productArea: 'Account',
-    runtime: scriptableRuntime
-  },
-  {
-    operationId: 'regions.list',
+    operationId: 'regions_list',
     method: 'GET',
     path: '/v2/regions',
     capability: 'scriptable',
@@ -89,7 +80,7 @@ export const v1CapabilityManifest = validateV1CapabilityManifest([
     runtime: scriptableRuntime
   },
   {
-    operationId: 'sizes.list',
+    operationId: 'sizes_list',
     method: 'GET',
     path: '/v2/sizes',
     capability: 'scriptable',
@@ -98,7 +89,7 @@ export const v1CapabilityManifest = validateV1CapabilityManifest([
     runtime: scriptableRuntime
   },
   {
-    operationId: 'images.list',
+    operationId: 'images_list',
     method: 'GET',
     path: '/v2/images',
     capability: 'scriptable',
@@ -107,43 +98,43 @@ export const v1CapabilityManifest = validateV1CapabilityManifest([
     runtime: scriptableRuntime
   },
   {
-    operationId: 'sshKeys.list',
+    operationId: 'sshKeys_list',
     method: 'GET',
-    path: '/v2/ssh_keys',
+    path: '/v2/account/keys',
     capability: 'scriptable',
     releaseStage: 'v1',
     productArea: 'SSH keys',
     runtime: scriptableRuntime
   },
   {
-    operationId: 'sshKeys.create',
+    operationId: 'sshKeys_create',
     method: 'POST',
-    path: '/v2/ssh_keys',
+    path: '/v2/account/keys',
     capability: 'scriptable',
     releaseStage: 'v1',
     productArea: 'SSH keys',
     runtime: scriptableRuntime
   },
   {
-    operationId: 'sshKeys.get',
+    operationId: 'sshKeys_get',
     method: 'GET',
-    path: '/v2/ssh_keys/{id}',
+    path: '/v2/account/keys/{ssh_key_identifier}',
     capability: 'scriptable',
     releaseStage: 'v1',
     productArea: 'SSH keys',
     runtime: scriptableRuntime
   },
   {
-    operationId: 'sshKeys.delete',
+    operationId: 'sshKeys_delete',
     method: 'DELETE',
-    path: '/v2/ssh_keys/{id}',
+    path: '/v2/account/keys/{ssh_key_identifier}',
     capability: 'scriptable',
     releaseStage: 'v1',
     productArea: 'SSH keys',
     runtime: scriptableRuntime
   },
   {
-    operationId: 'projects.list',
+    operationId: 'projects_list',
     method: 'GET',
     path: '/v2/projects',
     capability: 'scriptable',
@@ -152,7 +143,7 @@ export const v1CapabilityManifest = validateV1CapabilityManifest([
     runtime: scriptableRuntime
   },
   {
-    operationId: 'projects.create',
+    operationId: 'projects_create',
     method: 'POST',
     path: '/v2/projects',
     capability: 'scriptable',
@@ -161,43 +152,43 @@ export const v1CapabilityManifest = validateV1CapabilityManifest([
     runtime: scriptableRuntime
   },
   {
-    operationId: 'projects.get',
+    operationId: 'projects_get',
     method: 'GET',
-    path: '/v2/projects/{id}',
+    path: '/v2/projects/{project_id}',
     capability: 'scriptable',
     releaseStage: 'v1',
     productArea: 'Projects',
     runtime: scriptableRuntime
   },
   {
-    operationId: 'projects.assignResources',
+    operationId: 'projects_assign_resources',
     method: 'POST',
-    path: '/v2/projects/{id}/resources',
+    path: '/v2/projects/{project_id}/resources',
     capability: 'scriptable',
     releaseStage: 'v1',
     productArea: 'Projects',
     runtime: scriptableRuntime
   },
   {
-    operationId: 'projects.listResources',
+    operationId: 'projects_list_resources',
     method: 'GET',
-    path: '/v2/projects/{id}/resources',
+    path: '/v2/projects/{project_id}/resources',
     capability: 'scriptable',
     releaseStage: 'v1',
     productArea: 'Projects',
     runtime: scriptableRuntime
   },
   {
-    operationId: 'actions.get',
+    operationId: 'actions_get',
     method: 'GET',
-    path: '/v2/actions/{id}',
+    path: '/v2/actions/{action_id}',
     capability: 'scriptable',
     releaseStage: 'v1',
     productArea: 'Actions',
     runtime: scriptableRuntime
   },
   {
-    operationId: 'kubernetes.getOptions',
+    operationId: 'kubernetes_list_options',
     method: 'GET',
     path: '/v2/kubernetes/options',
     capability: 'stubbed',
@@ -207,7 +198,7 @@ export const v1CapabilityManifest = validateV1CapabilityManifest([
     notes: 'Static supported versions and options.'
   },
   {
-    operationId: 'kubernetes.listClusters',
+    operationId: 'kubernetes_list_clusters',
     method: 'GET',
     path: '/v2/kubernetes/clusters',
     capability: 'scriptable',
@@ -216,7 +207,7 @@ export const v1CapabilityManifest = validateV1CapabilityManifest([
     runtime: scriptableRuntime
   },
   {
-    operationId: 'kubernetes.createCluster',
+    operationId: 'kubernetes_create_cluster',
     method: 'POST',
     path: '/v2/kubernetes/clusters',
     capability: 'engine-backed',
@@ -226,9 +217,9 @@ export const v1CapabilityManifest = validateV1CapabilityManifest([
     notes: 'Provisions k3d-backed cluster.'
   },
   {
-    operationId: 'kubernetes.getCluster',
+    operationId: 'kubernetes_get_cluster',
     method: 'GET',
-    path: '/v2/kubernetes/clusters/{id}',
+    path: '/v2/kubernetes/clusters/{cluster_id}',
     capability: 'scriptable',
     releaseStage: 'v1',
     productArea: 'Kubernetes',
@@ -236,9 +227,9 @@ export const v1CapabilityManifest = validateV1CapabilityManifest([
     notes: 'Status reflects worker progression.'
   },
   {
-    operationId: 'kubernetes.deleteCluster',
+    operationId: 'kubernetes_delete_cluster',
     method: 'DELETE',
-    path: '/v2/kubernetes/clusters/{id}',
+    path: '/v2/kubernetes/clusters/{cluster_id}',
     capability: 'engine-backed',
     releaseStage: 'v1',
     productArea: 'Kubernetes',
@@ -246,9 +237,9 @@ export const v1CapabilityManifest = validateV1CapabilityManifest([
     notes: 'Tears down k3d cluster.'
   },
   {
-    operationId: 'kubernetes.getKubeconfig',
+    operationId: 'kubernetes_get_kubeconfig',
     method: 'GET',
-    path: '/v2/kubernetes/clusters/{id}/kubeconfig',
+    path: '/v2/kubernetes/clusters/{cluster_id}/kubeconfig',
     capability: 'engine-backed',
     releaseStage: 'v1',
     productArea: 'Kubernetes',
@@ -256,9 +247,9 @@ export const v1CapabilityManifest = validateV1CapabilityManifest([
     notes: 'Returns kubeconfig YAML.'
   },
   {
-    operationId: 'kubernetes.listNodePools',
+    operationId: 'kubernetes_list_nodePools',
     method: 'GET',
-    path: '/v2/kubernetes/clusters/{id}/node_pools',
+    path: '/v2/kubernetes/clusters/{cluster_id}/node_pools',
     capability: 'scriptable',
     releaseStage: 'v1',
     productArea: 'Kubernetes',
@@ -266,9 +257,9 @@ export const v1CapabilityManifest = validateV1CapabilityManifest([
     notes: 'Lists initial pool state created with the cluster.'
   },
   {
-    operationId: 'kubernetes.getNodePool',
+    operationId: 'kubernetes_get_nodePool',
     method: 'GET',
-    path: '/v2/kubernetes/clusters/{id}/node_pools/{pool_id}',
+    path: '/v2/kubernetes/clusters/{cluster_id}/node_pools/{node_pool_id}',
     capability: 'scriptable',
     releaseStage: 'v1',
     productArea: 'Kubernetes',
@@ -276,9 +267,9 @@ export const v1CapabilityManifest = validateV1CapabilityManifest([
     notes: 'Retrieves initial pool state.'
   },
   {
-    operationId: 'kubernetes.updateNodePool',
+    operationId: 'kubernetes_update_nodePool',
     method: 'PUT',
-    path: '/v2/kubernetes/clusters/{id}/node_pools/{pool_id}',
+    path: '/v2/kubernetes/clusters/{cluster_id}/node_pools/{node_pool_id}',
     capability: 'unsupported',
     releaseStage: 'v1',
     productArea: 'Kubernetes',
@@ -287,7 +278,7 @@ export const v1CapabilityManifest = validateV1CapabilityManifest([
     notes: 'Mutating node-pool operations are deferred by ADR 0006.'
   },
   {
-    operationId: 'droplets.list',
+    operationId: 'droplets_list',
     method: 'GET',
     path: '/v2/droplets',
     capability: 'unsupported',
@@ -298,7 +289,7 @@ export const v1CapabilityManifest = validateV1CapabilityManifest([
     notes: 'Droplet routes and engines are deferred by ADR 0006.'
   },
   {
-    operationId: 'spacesKeys.list',
+    operationId: 'spacesKey_list',
     method: 'GET',
     path: '/v2/spaces/keys',
     capability: 'unsupported',
@@ -307,16 +298,5 @@ export const v1CapabilityManifest = validateV1CapabilityManifest([
     runtime: unsupportedRuntime,
     followOnPhase: 'Spaces access-key control plane',
     notes: 'Spaces object traffic goes directly to MinIO in v1.'
-  },
-  {
-    operationId: 'digitalocean.unsupported',
-    method: 'GET',
-    path: '/v2/{path*}',
-    capability: 'unsupported',
-    releaseStage: 'v1',
-    productArea: 'Catch-all',
-    exposeInDocs: false,
-    runtime: unsupportedRuntime,
-    notes: 'Fallback policy for known but unimplemented DigitalOcean operations.'
   }
 ] as const);
