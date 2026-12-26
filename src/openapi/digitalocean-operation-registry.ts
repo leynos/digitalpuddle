@@ -8,41 +8,56 @@
 import {parseContractDocument} from './contract-document.ts';
 import {buildOperationRegistry, type OperationRegistry} from './operation-registry.ts';
 import {OperationRegistryBuildError} from './operation-registry-issues.ts';
-import {PinnedContractLoadError, readPinnedContract, type ContractLocations} from './pinned-contract-file.ts';
+import {tryReadPinnedContract, type ContractLocations} from './pinned-contract-file.ts';
 import {v1CapabilityManifest} from './v1-capability-manifest.ts';
 
-function buildPinnedRegistry(locations?: ContractLocations): OperationRegistry {
-  const {document, identity} = readPinnedContract(locations);
-  const parsed = parseContractDocument(document);
-  if (!parsed.ok) throw new OperationRegistryBuildError(parsed.issues);
+export type RegistryLoadResult =
+  | {readonly ok: true; readonly registry: OperationRegistry}
+  | {readonly ok: false; readonly error: OperationRegistryBuildError};
+
+export interface RegistryLoader {
+  /** @throws OperationRegistryBuildError on file, schema or classification failure. */
+  (): OperationRegistry;
+  readonly tryLoad: () => RegistryLoadResult;
+}
+
+function buildPinnedRegistry(locations?: ContractLocations): RegistryLoadResult {
+  const pin = tryReadPinnedContract(locations);
+  if (!pin.ok) return {ok: false, error: new OperationRegistryBuildError([], {cause: pin.error})};
+  const parsed = parseContractDocument(pin.contract.document);
+  if (!parsed.ok) return {ok: false, error: new OperationRegistryBuildError(parsed.issues)};
   const result = buildOperationRegistry({
     contract: parsed.contract,
-    identity,
+    identity: pin.contract.identity,
     classifications: v1CapabilityManifest,
     defaultReleaseStage: 'v1'
   });
-  if (!result.ok) throw new OperationRegistryBuildError(result.issues);
-  return result.registry;
+  return result.ok ? result : {ok: false, error: new OperationRegistryBuildError(result.issues)};
 }
+
 interface LoaderOptions {
   readonly locations?: ContractLocations;
   readonly onBuild?: (registry: OperationRegistry) => void;
 }
 
-/** Create an isolated loader. A failed read or validation leaves it retryable. */
-export function createDigitalOceanOperationRegistryLoader({locations, onBuild}: LoaderOptions = {}) {
+/** Create an isolated loader. Use its `tryLoad` method to inspect failures without throwing. */
+export function createDigitalOceanOperationRegistryLoader({locations, onBuild}: LoaderOptions = {}): RegistryLoader {
   let cached: OperationRegistry | undefined;
-  return (): OperationRegistry => {
-    if (cached) return cached;
-    try {
-      cached = buildPinnedRegistry(locations);
-    } catch (error) {
-      if (error instanceof PinnedContractLoadError) throw new OperationRegistryBuildError([], {cause: error});
-      throw error;
+  function tryLoad(): RegistryLoadResult {
+    if (cached) return {ok: true, registry: cached};
+    const result = buildPinnedRegistry(locations);
+    if (result.ok) {
+      cached = result.registry;
+      onBuild?.(cached);
     }
-    onBuild?.(cached);
-    return cached;
-  };
+    return result;
+  }
+  function load(): OperationRegistry {
+    const result = tryLoad();
+    if (!result.ok) throw result.error;
+    return result.registry;
+  }
+  return Object.assign(load, {tryLoad});
 }
 
 function reportBuild(registry: OperationRegistry) {
@@ -58,8 +73,19 @@ function reportBuild(registry: OperationRegistry) {
 
 const loadDefault = createDigitalOceanOperationRegistryLoader({onBuild: reportBuild});
 
-/** Use the shared default pin or read a separate pin without replacing the default. */
+function loaderFor(locations?: ContractLocations): RegistryLoader {
+  return locations ? createDigitalOceanOperationRegistryLoader({locations, onBuild: reportBuild}) : loadDefault;
+}
+
+/** Return a typed result for the default registry or an explicit pin. */
+export function tryLoadDigitalOceanOperationRegistry(locations?: ContractLocations): RegistryLoadResult {
+  return loaderFor(locations).tryLoad();
+}
+
+/**
+ * Load the shared default or an independent explicit pin.
+ * @throws OperationRegistryBuildError with issues or the original pin error as its cause.
+ */
 export function loadDigitalOceanOperationRegistry(locations?: ContractLocations): OperationRegistry {
-  if (!locations) return loadDefault();
-  return createDigitalOceanOperationRegistryLoader({locations, onBuild: reportBuild})();
+  return loaderFor(locations)();
 }

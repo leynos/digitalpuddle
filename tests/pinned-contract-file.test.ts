@@ -12,11 +12,16 @@ import {pathToFileURL} from 'node:url';
 import {sha256Hex} from '../src/openapi/artifact.ts';
 import {
   createDigitalOceanOperationRegistryLoader,
+  tryLoadDigitalOceanOperationRegistry,
   loadDigitalOceanOperationRegistry
 } from '../src/openapi/digitalocean-operation-registry.ts';
 import provenance from '../src/openapi/digitalocean.openapi.provenance.json' with {type: 'json'};
 import {OperationRegistryBuildError} from '../src/openapi/operation-registry-issues.ts';
-import {PinnedContractLoadError, readPinnedContract} from '../src/openapi/pinned-contract-file.ts';
+import {
+  PinnedContractLoadError,
+  tryReadPinnedContract,
+  readPinnedContract
+} from '../src/openapi/pinned-contract-file.ts';
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -40,6 +45,8 @@ for (const [code, metadata] of [
   it('preserves the cause of ' + code + ' even after a successful default load', () => {
     const cached = loadDigitalOceanOperationRegistry();
     const files = locations('{', JSON.stringify(metadata));
+    expect(tryReadPinnedContract(files)).toMatchObject({ok: false, error: {code}});
+    expect(tryLoadDigitalOceanOperationRegistry(files)).toMatchObject({ok: false, error: {cause: {code}}});
     expect(() => readPinnedContract(files)).toThrow(PinnedContractLoadError);
     try {
       loadDigitalOceanOperationRegistry(files);
@@ -54,12 +61,16 @@ for (const [code, metadata] of [
 }
 it('reports structural schema issues after checking the hash', () => {
   const files = locations('{}', JSON.stringify({...provenance, generatedArtifactSha256: sha256Hex('{}')}));
+  const result = tryLoadDigitalOceanOperationRegistry(files);
+  if (result.ok) throw new Error('Expected invalid contract');
+  expect(result.error.issues[0]?.code).toBe('contract-document-invalid');
   expect(() => loadDigitalOceanOperationRegistry(files)).toThrow('contract-document-invalid');
 });
 
 it('retries a failed load and caches only the successful registry for this caller', () => {
   const files = locations('{', JSON.stringify(provenance));
   const load = createDigitalOceanOperationRegistryLoader({locations: files});
+  expect(load.tryLoad()).toMatchObject({ok: false, error: expect.any(OperationRegistryBuildError)});
   expect(load).toThrow(OperationRegistryBuildError);
   const {document, identity} = readPinnedContract();
   const bytes = JSON.stringify(document);
@@ -68,4 +79,5 @@ it('retries a failed load and caches only the successful registry for this calle
   const registry = load();
   expect(registry.identity.upstreamCommit).toBe(identity.upstreamCommit);
   expect(load()).toBe(registry);
+  expect(load.tryLoad()).toEqual({ok: true, registry});
 });

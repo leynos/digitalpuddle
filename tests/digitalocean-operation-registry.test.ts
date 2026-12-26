@@ -140,6 +140,9 @@ it('keeps queries independent of logging and file reads after construction', () 
   });
   const registry = load();
   expect(load()).toBe(registry);
+  const result = load.tryLoad();
+  if (!result.ok) throw result.error;
+  expect(result.registry).toBe(registry);
   expect(built).toEqual([620]);
   const reads = spyOn(fs, 'readFileSync');
   const logs = (['info', 'log', 'error', 'warn', 'debug'] as const).map((level) => spyOn(console, level));
