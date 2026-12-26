@@ -20,7 +20,7 @@ XARGS_R := $(shell if xargs --help 2>&1 | grep -q '\\-r'; then printf -- '-r'; f
 all: check-fmt typecheck docs-check lint test spelling
 
 prove:
-	PROVE_ALLOW_EMPTY=1 bin/prove.sh
+	bin/prove.sh
 
 fmt:
 	bun run fmt
