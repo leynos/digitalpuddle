@@ -10,11 +10,11 @@ import {
   isSupportedCapability,
   requiresEnginePort,
   validateCapabilityManifest,
-  v1CapabilityManifest,
   type CapabilityManifestEntry,
   type CapabilityManifestEntryInput,
   type HttpMethod
 } from '../src/openapi/capabilities.ts';
+import {v1CapabilityManifest} from '../src/openapi/v1-capability-manifest.ts';
 
 const entryByOperationId = (operationId: string): CapabilityManifestEntry => {
   const entry = v1CapabilityManifest.find((candidate) => candidate.operationId === operationId);
