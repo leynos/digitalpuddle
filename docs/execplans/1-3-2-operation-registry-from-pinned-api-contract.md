@@ -439,7 +439,8 @@ Stop and escalate when any of the following occurs:
 - [x] (2026-12-03) `D5` accepted by the user: option 1, with the refinements
   recorded in `Decision log`.
 - [x] (2026-12-26) Plan approved by the user before implementation.
-- [ ] `EP-M0` LemmaScript feasibility prototype and the `make prove`
+- [x] (2026-12-26) `EP-M0` LemmaScript feasibility prototype and the
+      `make prove`
   scaffolding.
 - [ ] `EP-M1` Split `src/openapi/capabilities.ts` into policy and data modules.
   This is a refactor, with no behaviour change.
@@ -774,7 +775,8 @@ Stop and escalate when any of the following occurs:
 
 ## Outcomes & retrospective
 
-Not started. Complete at each milestone boundary and at completion.
+EP-M0 verified the record encoding and detected the seeded inversion. No
+production code changed. EP-M1 through EP-M7 remain open.
 
 ## Context and orientation
 
@@ -904,11 +906,9 @@ instead.
 
 Prior art:
 
-- the LemmaScript README, `SPEC.md`, `SPEC_DAFNY.md`, and `SUBSET.md`
-  (<https://github.com/midspiral/LemmaScript>);
+- the LemmaScript README, `SPEC.md`, `SPEC_DAFNY.md`, and `SUBSET.md`[^1];
 - the velocetty repository's `bin/prove.sh` and its CI steps;
-- the OpenAPI Specification 3.0.3, Paths Object
-  (<https://spec.openapis.org/oas/v3.0.3.html#paths-object>).
+- the OpenAPI Specification 3.0.3, Paths Object[^2].
 
 Skills to load:
 
@@ -1136,8 +1136,8 @@ Requests are never malformed: any string is accepted.
     `compareSpecificity`, `selectMostSpecific`, and `resolveSegments`, with
     ghost functions `kinds`, `morePrecise`, `allLiteral`, and
     `sameSkeleton`;
-  - `proofs/openapi/path-template.dfy.gen`, which is generated;
-  - `proofs/openapi/path-template.dfy`, which holds the generated code plus
+  - `proofs/src/openapi/path-template.dfy.gen`, which is generated;
+  - `proofs/src/openapi/path-template.dfy`, which holds the generated code plus
     proof additions, including the `L-no-tie` lemma;
   - `lemmascript.json`, with `{"proof-dir": "proofs"}`;
   - `LemmaScript-files.txt`, containing `src/openapi/path-template.ts 60`.
@@ -1339,36 +1339,36 @@ Proposed for `tests/operation-registry.test.ts`, using a synthetic contract
 Feature: Query the operation registry
   Scenario: Find an operation by its pinned operation ID
     Given a contract with GET /v2/projects/{project_id} as projects_get
-    When I find the operation with ID "projects_get"
-    Then I receive the GET /v2/projects/{project_id} operation
+    When the caller finds the operation with ID "projects_get"
+    Then the caller receives the GET /v2/projects/{project_id} operation
 
   Scenario: Find an operation by method and a renamed path template
     Given a contract with GET /v2/projects/{project_id} as projects_get
-    When I find GET /v2/projects/{id} by template
-    Then I receive projects_get with path template /v2/projects/{project_id}
+    When the caller finds GET /v2/projects/{id} by template
+    Then the caller receives projects_get with path template /v2/projects/{project_id}
 
   Scenario: A concrete path beats a templated sibling
     Given GET /v2/projects/default and GET /v2/projects/{project_id}
-    When I resolve GET /v2/projects/default
+    When the caller resolves GET /v2/projects/default
     Then the resolution is the projects_get_default operation with no path parameters
 
   Scenario: A known path with an unlisted method is not allowed
     Given /v2/projects/default supports GET, PATCH, and PUT
     And /v2/projects/{project_id} supports DELETE
-    When I resolve DELETE /v2/projects/default
+    When the caller resolves DELETE /v2/projects/default
     Then the resolution is method-not-allowed with Allow GET, PATCH, PUT
 
   Scenario: An unknown path is not found
-    When I resolve GET /v2/no-such-thing
+    When the caller resolves GET /v2/no-such-thing
     Then the resolution is not-found
 
   Scenario: A path outside /v2 is not found
-    When I resolve GET /v1/models
+    When the caller resolves GET /v1/models
     Then the resolution is not-found
 
   Scenario: A skeleton collision is rejected
     Given a contract with /v2/a/{x} and /v2/a/{y}
-    When I build the registry
+    When the caller builds the registry
     Then the build fails with issue path-template-collision naming both templates
 ```
 
@@ -1380,16 +1380,16 @@ pin through the adapter (`EP-M4`, `REQ-every-v2-classified`,
 Feature: Classify the pinned DigitalOcean contract
   Scenario: Every /v2 operation is classified exactly once
     Given the pinned DigitalOcean OpenAPI artefact
-    When I load the operation registry
+    When the caller loads the operation registry
     Then it contains 620 operations, each with exactly one complete classification
     And 15 non-/v2 operations are reported as excluded
 
   Scenario: DOKS engine-backed operations come from the manifest
-    When I list engine-backed operations
-    Then I receive kubernetes_delete_cluster, kubernetes_get_kubeconfig, and kubernetes_create_cluster
+    When the caller lists engine-backed operations
+    Then the caller receives kubernetes_delete_cluster, kubernetes_get_kubeconfig, and kubernetes_create_cluster
 
   Scenario: An unlisted operation defaults to unsupported
-    When I find the operation with ID "droplets_create"
+    When the caller finds the operation with ID "droplets_create"
     Then its capability is unsupported, its source is default, and its release stage is v1
 ```
 
@@ -1399,7 +1399,7 @@ Proposed for `tests/pinned-contract-file.test.ts` (`EP-M4`, `REQ-pin-faithful`):
 Feature: Load the pinned contract safely
   Scenario: A tampered artefact is rejected
     Given artefact bytes whose SHA-256 differs from the provenance record
-    When I read the pinned contract
+    When the caller reads the pinned contract
     Then reading fails with PinnedContractLoadError code contract-hash-mismatch
 ```
 
@@ -1409,7 +1409,7 @@ Proposed for `tests/base.test.ts`, end to end over HTTP (`EP-M4`):
 Feature: Inspect capability metadata over the admin API
   Scenario: Capability rows use pinned identifiers
     Given a running DigitalPuddle simulation
-    When I GET /_digitalpuddle/capabilities
+    When the client sends GET /_digitalpuddle/capabilities
     Then a row has operationId kubernetes_create_cluster, path /v2/kubernetes/clusters, and capability engine-backed
     And a row has path /v2/account/keys for sshKeys_list
     And no row has path /v2/account/ratelimit
@@ -1696,7 +1696,7 @@ Assigned: `L-precedence-spec`, `L-no-tie`, `INV-most-specific`,
 2. Add `src/openapi/path-template.ts 60` to `LemmaScript-files.txt`.
 3. Run `node_modules/.bin/lsc gen --backend=dafny src/openapi/path-template.ts`.
 4. Add proof steps and the `L-no-tie` lemma in
-   `proofs/openapi/path-template.dfy`.
+   `proofs/src/openapi/path-template.dfy`.
 5. Add the witness method.
 6. Remove `PROVE_ALLOW_EMPTY`.
 7. Record the verified-count floor in `bin/prove.sh`.
@@ -1709,7 +1709,7 @@ Run both seeded mutations as described in `Verification plan`, restore, and
 confirm `git diff --exit-code`. Record the transcripts.
 
 If `lsc regen` reports a merge conflict between `.dfy.gen` and `.dfy`, resolve
-it in `proofs/openapi/path-template.dfy`. Keep the regenerated code from
+it in `proofs/src/openapi/path-template.dfy`. Keep the regenerated code from
 `.dfy.gen` and re-apply only the proof additions. Then re-run `lsc regen`,
 which must leave no diff.
 
@@ -1926,7 +1926,7 @@ EP-M2 Green:  bun test tests/path-template.test.ts -> all pass; afterAll counter
 EP-M3 Red:    bun test tests/operation-registry.test.ts tests/operation-registry-issues.test.ts -> failures against stubs
 EP-M4 Red:    bun test tests/digitalocean-operation-registry.test.ts tests/openapi-capabilities.test.ts -> old IDs fail
 EP-M5 Red:    bun test tests/operation-registry-backplane-parity.test.ts -> divergence list and corpus size printed
-EP-M6 Red:    make prove -> unproved postconditions in proofs/openapi/path-template.dfy
+EP-M6 Red:    make prove -> unproved postconditions in proofs/src/openapi/path-template.dfy
 EP-M6 Green:  make prove -> "finished with N verified, 0 errors", N >= floor
 EP-M6 Mutant: invert literal preference -> L-precedence-spec fails; restore; git diff --exit-code
 ```
@@ -1991,6 +1991,20 @@ is a commit. Seeded mutations are always restored with `git checkout --`, then
 `/tmp/dp-probe`, and are never committed.
 
 ## Artefacts and notes
+
+EP-M0 (2026-12-26) used LemmaScript 0.6.10 and Dafny 4.11.0. The throwaway
+prototype used readonly segment records, string equality and a quantified
+prefix invariant. Both directions of the ghost order were inlined in the
+postconditions. The installed `lsc.js` skips verification above 60 seconds.
+
+```plaintext
+lsc gen and check --backend=dafny proofs/prototype/segments.ts
+Dafny program verifier finished with 3 verified, 0 errors
+Invert the first differing kind and run lsc regen (segments.dfy line 30)
+Dafny program verifier finished with 2 verified, 1 error
+Restore and run lsc regen
+Dafny program verifier finished with 3 verified, 0 errors
+```
 
 These are planning and review probes at `889431f`. They are not implementation
 evidence.
@@ -2205,3 +2219,7 @@ tools are Dafny 4.11.0, Z3 4.12.1, and the .NET SDK.
 
   There is no change to scope, milestones, interfaces, or verification
   obligations.
+
+[^1]: [LemmaScript](https://github.com/midspiral/LemmaScript)
+
+[^2]: [Paths Object](https://spec.openapis.org/oas/v3.0.3.html#paths-object)
