@@ -226,12 +226,12 @@ If no single version does, prefer upgrading the dependent that pins the
 vulnerable version over forcing a version past its declared range.
 
 Each exception is a dated ledger entry, and an expired or undated entry fails
-the gate, so no exception can outlive its review. One advisory is covered:
-`minimatch` (GHSA-g3hv-75wg-m249), until 2027-01-07. It reaches the tree only
-through `typedoc`, a dev-only path, and is explained in
-`docs/dependency-policy-exception-minimatch-globparts.md`. The exception ends
-when a `typedoc` release accepts `minimatch` 11 and the lockfile resolves
-11.0.1 or later for that path.
+the gate, so no exception can outlive its review. Two advisories are covered for
+`minimatch` (GHSA-g3hv-75wg-m249 and GHSA-c859-jr93-m5j4) until 2027-01-07.
+The dependency reaches the base tree through `typedoc`, a development
+dependency. See `docs/dependency-policy-exception-minimatch-globparts.md`.
+Retire each exception when every path resolves a compatible release that fixes
+its advisory.
 
 When an advisory is withdrawn upstream, `bun audit` stops reporting it, but its
 ledger entry still expires and fails the gate. Retire the entry and its policy

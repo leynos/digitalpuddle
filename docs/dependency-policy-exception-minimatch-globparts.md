@@ -54,3 +54,19 @@ release accepts `minimatch` 11 and the lockfile resolves 11.0.1 or later for
 that path.
 
 Review the exception at expiry even if that has not happened.
+
+## Additional exception for minimatch.escape()
+
+On 26 December 2026 the maintainer approved `MINIMATCH_ESCAPE_2026_12` for
+[GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4). An
+escaped pattern can match a different set of paths than intended. TypeDoc uses
+repository inputs during documentation checks. Neither the first patched
+version (11.0.8) nor 11.0.27 provides the `matchOne` method that TypeDoc
+0.28.20 calls. Forcing either version breaks documentation generation.
+
+The exception also covers the proposed LemmaScript 0.6.10 development path
+through `ts-morph` and `@ts-morph/common`, which requests `minimatch` 9.x. That
+path processes local proof sources. The approval excludes runtime use. Review
+both paths before 7 January 2027, when this exception expires alongside the
+globparts exception. Remove the escape exception when all paths resolve a
+compatible patched release (at least 11.0.8).
