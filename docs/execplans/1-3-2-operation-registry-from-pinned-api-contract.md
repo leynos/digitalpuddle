@@ -5,8 +5,7 @@ This ExecPlan (execution plan) is a living document. The sections `Constraints`,
 `Outcomes & retrospective`, `Conformance basis`, and `Verification plan` must
 be kept up to date as work proceeds.
 
-Status: DRAFT (expert review applied; `D5` accepted; awaiting user approval of
-the plan)
+Status: APPROVED (2026-12-26, including the previously accepted `D5`)
 
 Branch: `1-3-2-operation-registry-from-pinned-api-contract`
 
@@ -16,7 +15,7 @@ Roadmap item: `1.3.2` in `docs/roadmap.md`.
 
 DigitalPuddle is a local DigitalOcean API simulator. Roadmap task 1.3.1 pinned
 one revision of DigitalOcean's public OpenAPI contract in
-`src/openapi/digitalocean.openapi.json`. Separately, a hand-written capability
+`src/openapi/digitalocean.openapi.json`. Separately, a handwritten capability
 manifest in `src/openapi/capabilities.ts` says which public operations
 DigitalPuddle supports and how. Today these two sources know nothing about each
 other. The manifest was written before the pin existed, and it disagrees with
@@ -439,7 +438,7 @@ Stop and escalate when any of the following occurs:
   see `Decision log` `D9`.
 - [x] (2026-12-03) `D5` accepted by the user: option 1, with the refinements
   recorded in `Decision log`.
-- [ ] Plan approved by the user.
+- [x] (2026-12-26) Plan approved by the user before implementation.
 - [ ] `EP-M0` LemmaScript feasibility prototype and the `make prove`
   scaffolding.
 - [ ] `EP-M1` Split `src/openapi/capabilities.ts` into policy and data modules.
@@ -1321,7 +1320,7 @@ and 2 need the user's explicit waiver.
 1. **Fallback 0.** Stay with LemmaScript but change the encoding: tuples or
    parallel arrays instead of records, or `//@ declare-type`. No waiver is
    needed.
-2. **Fallback 1.** A hand-written Dafny model, linked to the TypeScript by a
+2. **Fallback 1.** A handwritten Dafny model, linked to the TypeScript by a
    correspondence property test. This breaks the "proved functions are
    production functions" constraint.
 3. **Fallback 2.** Bounded exhaustive enumeration of all kind vectors and
