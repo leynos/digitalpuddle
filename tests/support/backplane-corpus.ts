@@ -8,6 +8,16 @@ function compatible(left: string[], right: string[], depth: number) {
     .every((part, i) => part === right[i] || part.startsWith('{') || right[i]?.startsWith('{'));
 }
 
+function siblingLiterals(templates: string[][], template: string[], depth: number) {
+  const values = new Set<string>();
+  for (const sibling of templates) {
+    const value = sibling[depth];
+    if (!value || value.startsWith('{')) continue;
+    if (compatible(template, sibling, depth)) values.add(value);
+  }
+  return values;
+}
+
 export function backplaneCorpus(registry: OperationRegistry) {
   const templates = [...new Set(registry.operations.map((op) => op.pathTemplate))].map((path) => path.split('/'));
   const paths = new Set<string>();
@@ -16,11 +26,8 @@ export function backplaneCorpus(registry: OperationRegistry) {
     paths.add(parts.join('/'));
     for (const [depth, part] of template.entries()) {
       if (!part.startsWith('{')) continue;
-      for (const sibling of templates) {
-        const value = sibling[depth];
-        if (value && !value.startsWith('{') && compatible(template, sibling, depth)) {
-          paths.add(parts.with(depth, value).join('/'));
-        }
+      for (const value of siblingLiterals(templates, template, depth)) {
+        paths.add(parts.with(depth, value).join('/'));
       }
     }
   }

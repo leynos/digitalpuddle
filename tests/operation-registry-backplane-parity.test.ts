@@ -47,33 +47,44 @@ class CachedRouter extends OpenAPIRouter {
   }
 }
 type RequestCase = ReturnType<typeof backplaneCorpus>[number];
+function backendFailure(error: Error) {
+  if (error.message.startsWith('404-notFound:')) return '404';
+  if (error.message.startsWith('405-methodNotAllowed:')) return '405';
+  throw error;
+}
+
 function backendResult(router: CachedRouter, request: RequestCase) {
   try {
     const operation = router.matchOperation({...request, headers: {}}, true);
     if (!operation.operationId) throw new Error('Backend returned an unnamed operation');
     return operation.operationId;
   } catch (error) {
-    if (error instanceof Error && error.message.startsWith('404-notFound:')) return '404';
-    if (error instanceof Error && error.message.startsWith('405-methodNotAllowed:')) return '405';
-    throw error;
+    if (!(error instanceof Error)) throw error;
+    return backendFailure(error);
   }
+}
+
+function matchingSegments(path: string, parts: readonly string[]) {
+  const parsed = parsePathTemplate(path);
+  if ('code' in parsed || !templateMatches(parsed.segments, parts))
+    throw new Error('Expected matching template ' + path);
+  return parsed.segments;
+}
+
+function verifyPrecedence(request: RequestCase, path: string, alternativePath: string) {
+  const parts = splitRequestPath(request.path);
+  const winner = matchingSegments(path, parts);
+  const alternative = matchingSegments(alternativePath, parts);
+  if (compareSpecificity(winner, alternative) !== -1)
+    throw new Error('Unexpected competing templates for ' + request.path);
 }
 
 const literalLength = (template: string) => template.replaceAll(/\{[^}]+\}/g, '').length;
 function classify(registry: OperationRegistry, request: RequestCase, result: RequestResolution, backend: string) {
   const other = registry.findByOperationId(backend);
   if (other?.method === request.method && result.kind !== 'not-found') {
-    const winner = parsePathTemplate(result.kind === 'operation' ? result.operation.pathTemplate : result.pathTemplate);
-    const alternative = parsePathTemplate(other.pathTemplate);
-    const parts = splitRequestPath(request.path);
-    if (
-      'code' in winner ||
-      'code' in alternative ||
-      !templateMatches(winner.segments, parts) ||
-      !templateMatches(alternative.segments, parts) ||
-      compareSpecificity(winner.segments, alternative.segments) !== -1
-    )
-      throw new Error('Unexpected competing templates for ' + request.path);
+    const path = result.kind === 'operation' ? result.operation.pathTemplate : result.pathTemplate;
+    verifyPrecedence(request, path, other.pathTemplate);
     if (result.kind === 'method-not-allowed') return 'method-fallthrough';
     if (literalLength(other.pathTemplate) > literalLength(result.operation.pathTemplate))
       return 'literal-length-precedence';

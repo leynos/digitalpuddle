@@ -132,54 +132,36 @@ describe('v1 capability manifest', () => {
     }
   });
 
-  it('rejects unsupported entries without not-implemented runtime behaviour', () => {
-    expectEntryError(
-      minimalEntry({
-        capability: 'unsupported',
-        runtime: {
-          behaviour: 'handler'
-        }
-      }),
+  for (const [description, capability, runtime, message] of [
+    [
+      'unsupported entries without not-implemented runtime behaviour',
+      'unsupported',
+      {behaviour: 'handler'},
       'unsupported operations must use not-implemented runtime behaviour'
-    );
-  });
-
-  it('rejects supported entries with not-implemented runtime behaviour', () => {
-    expectEntryError(
-      minimalEntry({
-        capability: 'scriptable',
-        runtime: {
-          behaviour: 'not-implemented'
-        }
-      }),
+    ],
+    [
+      'supported entries with not-implemented runtime behaviour',
+      'scriptable',
+      {behaviour: 'not-implemented'},
       'only unsupported operations may use not-implemented runtime behaviour'
-    );
-  });
-
-  it('rejects engine-backed entries without worker orchestration', () => {
-    expectEntryError(
-      minimalEntry({
-        capability: 'engine-backed',
-        runtime: {
-          behaviour: 'worker',
-          enginePortRequired: true
-        }
-      }),
+    ],
+    [
+      'engine-backed entries without worker orchestration',
+      'engine-backed',
+      {behaviour: 'worker', enginePortRequired: true},
       'engine-backed operations must require worker-owned orchestration'
-    );
-  });
-
-  it('rejects stubbed entries without deterministic fixture behaviour', () => {
-    expectEntryError(
-      minimalEntry({
-        capability: 'stubbed',
-        runtime: {
-          behaviour: 'fixture'
-        }
-      }),
+    ],
+    [
+      'stubbed entries without deterministic fixture behaviour',
+      'stubbed',
+      {behaviour: 'fixture'},
       'stubbed operations must identify deterministic fixture behaviour'
-    );
-  });
+    ]
+  ] as const) {
+    it('rejects ' + description, () => {
+      expectEntryError(minimalEntry({capability, runtime}), message);
+    });
+  }
 
   it('rejects duplicate canonical operation keys', () => {
     const duplicate = {
