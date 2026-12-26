@@ -5,7 +5,7 @@ This ExecPlan (execution plan) is a living document. The sections `Constraints`,
 `Outcomes & retrospective`, `Conformance basis`, and `Verification plan` must
 be kept up to date as work proceeds.
 
-Status: APPROVED (2026-12-26, including the previously accepted `D5`)
+Status: COMPLETE (approved 2026-12-26, including the previously accepted `D5`)
 
 Branch: `1-3-2-operation-registry-from-pinned-api-contract`
 
@@ -463,8 +463,8 @@ Stop and escalate when any of the following occurs:
   fixture.
 - [x] (2026-12-26) `EP-M6` Prove precedence and resolution and add the CI
       proof gate.
-- [ ] `EP-M7` Write ADR 0009. Update the design, guides, roadmap, and
-  changelog. Run the final gates.
+- [x] (2026-12-26) `EP-M7` Record ADR 0009 and update the design, guides,
+      roadmap, and changelog.
 
 ## Surprises & discoveries
 
@@ -813,7 +813,14 @@ default to scriptable failed the count test. EP-M5 compared 3,790 distinct
 requests. All 35 method fallthroughs and both literal-length disagreements
 involve unsupported operations only. The reviewed allow-list is empty. The
 empty fixture and a deleted row both failed the test. EP-M6 verified 22 units
-with zero errors, including the project witness. EP-M7 remains open.
+with zero errors, including the project witness. The same proof passed on
+[CI](https://github.com/leynos/digitalpuddle/actions/runs/52007568499).
+
+EP-M7 records the resolution policy in ADR 0009 and aligns the design, guides,
+roadmap, and changelog with the pin. The parity exercise showed why a method
+match alone cannot justify falling back to a less specific path. HTTP wiring
+remains downstream work. The admin view still lists the 25 manifest entries,
+while the registry classifies all 620 operations.
 
 ## Context and orientation
 
@@ -985,7 +992,7 @@ Requirements:
 | `REQ-backplane`           | Simulacrum stays the HTTP backplane                                                            | ADR-0001; TDD-§4         |
 | `REQ-pure-policy`         | Policy code is independent of Express, Simulacrum, filesystem, and engine adapters             | ADR-0007, "Consequences" |
 
-Gaps:
+Gaps at planning time:
 
 | ID                         | Gap                                                                       |
 | -------------------------- | ------------------------------------------------------------------------- |
@@ -996,19 +1003,27 @@ Gaps:
 | `GAP-backplane-divergence` | `openapi-backend` precedence differs from the OpenAPI rule                |
 | `GAP-design-6.5`           | Design §6.5 conflates unknown routes with unsupported operations          |
 
+At delivery, the manifest split closed the module-size gap. The registry and
+its exact overlay closed the indexing, drift, and classification gaps. ADR 0009
+and the parity fixture record the remaining backplane differences for 2.4.1.
+The design distinguishes unknown paths from unsupported operations. The HTTP
+backplane remains unchanged.
+
 Trace links:
 
 ```plaintext
 ADR-0007 -> REQ-every-v2-classified -> EP-M3, EP-M4
-  -> tests/digitalocean-operation-registry.test.ts::"classifies every /v2 operation exactly once"
+  -> tests/digitalocean-operation-registry.test.ts::
+     "classifies every pinned operation once and caches the successful default build"
 roadmap-1.3.2 -> REQ-query-dimensions -> EP-M3
-  -> tests/operation-registry.test.ts::"Feature: query the operation registry"
+  -> tests/operation-registry.test.ts::"joins the exact manifest entry and accepts renamed lookup parameters"
 ADR-0007 -> REQ-concrete-resolution -> EP-M2, EP-M3, EP-M6
   -> tests/path-template.test.ts; make prove (L-precedence-spec, L-no-tie, INV-most-specific, INV-resolution-decision)
 ADR-0007 -> REQ-single-source -> EP-M4
-  -> tests/digitalocean-operation-registry.test.ts::"every manifest entry matches exactly one pinned operation"
+  -> tests/digitalocean-operation-registry.test.ts::"rejects a stale SSH-key manifest operation"
 ADR-0002 -> REQ-pin-faithful -> EP-M4
-  -> tests/pinned-contract-file.test.ts::"rejects bytes whose hash differs from provenance"
+  -> tests/pinned-contract-file.test.ts::
+     "preserves the cause of contract-hash-mismatch even after a successful default load"
 ADR-0001 -> REQ-backplane -> EP-M5 -> tests/operation-registry-backplane-parity.test.ts
 ADR-0007 -> REQ-pure-policy -> EP-M1..EP-M4
   -> tests/openapi-layout.test.ts::"pure modules import no I/O or framework modules transitively"
