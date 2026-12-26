@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Build the operation registry from the pinned DigitalOcean OpenAPI contract,
+  with explicit capability classifications and path-first resolution.
+
 ## \[0.6.4]
 
 - [`86957dd`](https://github.com/thefrontside/simulacrum/commit/86957dd0e8ecd8a6bc536fd289df5e393c1774e3)

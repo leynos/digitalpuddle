@@ -91,7 +91,7 @@ reporting.
   - See `digitalpuddle-technical-design.md` §§4, 7.1, 8.1, and 20.
   - Success: the repository records the upstream source, pin, refresh command,
     and generated artefact hash.
-- [ ] 1.3.2. Build the operation registry from the pinned OpenAPI contract.
+- [x] 1.3.2. Build the operation registry from the pinned OpenAPI contract.
   - Requires 1.1.3 and 1.3.1.
   - See `digitalpuddle-technical-design.md` §§7.1, 8.1, 8.2, and 13.
   - Success: every `/v2` operation in the pin is classified and can be queried
@@ -147,12 +147,13 @@ This step answers whether the simulator can satisfy read-heavy DigitalOcean
 client bootstrapping before engine-backed work exists. The outcome informs the
 pagination, envelope, and rate-limit helpers reused by later routes.
 
-- [ ] 2.1.1. Implement account, rate-limit, regions, sizes, and images routes
-      with DigitalOcean response envelopes.
+- [ ] 2.1.1. Implement account, regions, sizes, and images routes with
+      DigitalOcean response envelopes and rate-limit headers.
   - Requires 1.3.2 and 1.4.2.
   - See `digitalpuddle-technical-design.md` §§8.2, 8.4, and 9.1.
   - Success: list routes paginate correctly and every response includes the
-    expected rate-limit headers.
+    expected rate-limit headers, and `doctl account ratelimit` reports the
+    simulated limits through `GET /v2/account`.
 - [ ] 2.1.2. Add contract tests for successful list, empty list, and error
       envelopes on scriptable routes.
   - Requires 2.1.1.
@@ -214,8 +215,8 @@ surface area safely. The outcome prevents accidental fake-success behaviour.
 - [ ] 2.4.1. Implement the catch-all `/v2/*` unsupported handler.
   - Requires 1.3.3.
   - See `digitalpuddle-technical-design.md` §§6.5, 7.1, 8.2, and 17.2.
-  - Success: unimplemented public routes return a DigitalOcean-shaped
-    `501 Not Implemented` envelope.
+  - Success: the registry decides 404, 405, and 501 before `openapi-backend`
+    dispatches, and packaging of the pinned contract for `dist/` is settled.
 - [ ] 2.4.2. Add tests that compare unsupported responses with the capability
       matrix.
   - Requires 2.4.1.

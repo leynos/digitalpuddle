@@ -129,19 +129,19 @@ capabilities:
 - `stubbed` operations return deterministic static or lightweight data and
   should not be treated as complete DigitalOcean control-plane modelling.
 - `unsupported` operations are intentionally unavailable in the current
-  release. Once the `/v2` operation registry is wired, matched unsupported
-  operations return a DigitalOcean-shaped `501 Not Implemented` response.
+  release. Pinned `/v2` operations absent from the manifest default to
+  `unsupported`.
 
-Unknown routes, unsupported methods on known paths, and known unsupported
-operations are distinct cases. DigitalPuddle preserves that distinction so
-normal routing misses, `405 Method Not Allowed`, and `501 Not Implemented`
-responses remain meaningful.
+When public routing uses the registry, unknown paths will return `404`. A known
+path with a missing method will return `405` with `Allow`. A matched
+unsupported operation will return a DigitalOcean-shaped `501 Not Implemented`.
 
 ### Inspecting the capability metadata
 
-The capabilities endpoint returns JSON with `legend` and `rows` fields: the
-legend explains each capability label, while rows describe classified
-operations and their runtime behaviour.
+The capabilities endpoint returns JSON with `legend` and `rows`. The legend
+explains each capability label. Rows describe manifest entries exposed in the
+documentation, including the pinned `operationId`, `method`, and `path`. SSH
+key routes use `/v2/account/keys` and its item path.
 
 ```bash
 curl http://localhost:3300/_digitalpuddle/capabilities
@@ -157,7 +157,10 @@ An abbreviated response looks like this:
   },
   "rows": [
     {
+      "operationId": "droplets_list",
       "operationKey": "GET /v2/droplets",
+      "method": "GET",
+      "path": "/v2/droplets",
       "capability": "unsupported",
       "runtimeBehaviour": "not-implemented"
     }
