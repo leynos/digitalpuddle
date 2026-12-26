@@ -458,7 +458,8 @@ Stop and escalate when any of the following occurs:
       unsupported
   helpers. Add the synchronous file adapter and the composition. Update the
   admin payload end to end.
-- [ ] `EP-M5` `openapi-backend` parity guard, with the pinned divergence
+- [x] (2026-12-26) `EP-M5` `openapi-backend` parity guard, with the pinned
+      divergence
   fixture.
 - [ ] `EP-M6` Complete the LemmaScript proof of precedence and resolution, and
   wire `make prove` into CI.
@@ -798,7 +799,11 @@ new registry tests failed against stubs and passed after implementation. The
 layout suite also checks transitive runtime imports. EP-M4 verified 620
 operations and 15 exclusions. All lookup methods agreed. The manifest supplies
 25 entries. The other 595 operations default to unsupported. Changing that
-default to scriptable failed the count test. EP-M5 through EP-M7 remain open.
+default to scriptable failed the count test. EP-M5 compared 3,790 distinct
+requests. All 35 method fallthroughs and both literal-length disagreements
+involve unsupported operations only. The reviewed allow-list is empty. The
+empty fixture and a deleted row both failed the test. EP-M6 and EP-M7 remain
+open.
 
 ## Context and orientation
 
