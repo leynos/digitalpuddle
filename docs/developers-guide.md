@@ -325,6 +325,13 @@ Keep the manifest in sync with contract, handler, and documentation changes.
 `src/handlers/unsupported.ts` supplies response helpers. Public HTTP dispatch
 will consume the registry in later roadmap work.
 
+Use `createDigitalOceanOperationRegistryLoader` for a caller-owned cache. Pass
+`locations` to select the contract and provenance files and `onBuild` to
+observe successful construction. A failed build can be retried.
+`loadDigitalOceanOperationRegistry()` supplies the process default and logs the
+successful build. Explicit locations use an independent loader. Manifest
+validation at import time is silent. Queries only read memory.
+
 The registry exposes `findByOperationId`, `findByMethodAndTemplate`,
 `listByCapability`, and `resolveRequest`. The method/template query compares
 skeletons, so parameter names may differ while the pinned template is returned.

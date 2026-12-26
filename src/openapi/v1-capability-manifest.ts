@@ -6,11 +6,7 @@
  * classifications and supplies the documented unsupported default for other
  * pinned `/v2` operations.
  */
-import {
-  validateCapabilityManifest,
-  type CapabilityManifestEntry,
-  type CapabilityManifestEntryInput
-} from './capabilities.ts';
+import {validateCapabilityManifest} from './capabilities.ts';
 
 export const scriptableRuntime = {
   behaviour: 'handler',
@@ -44,30 +40,7 @@ export const unsupportedRuntime = {
   deterministicFixture: false
 } as const;
 
-const validateV1CapabilityManifest = (
-  entries: readonly CapabilityManifestEntryInput[]
-): readonly CapabilityManifestEntry[] => {
-  try {
-    const manifest = validateCapabilityManifest(entries);
-    console.info(
-      JSON.stringify({
-        event: 'digitalpuddle.manifest.validated',
-        entryCount: manifest.length
-      })
-    );
-    return manifest;
-  } catch (error: unknown) {
-    console.error(
-      JSON.stringify({
-        event: 'digitalpuddle.manifest.validation_failed',
-        reason: 'capability-manifest-invalid'
-      })
-    );
-    throw error;
-  }
-};
-
-export const v1CapabilityManifest = validateV1CapabilityManifest([
+export const v1CapabilityManifest = validateCapabilityManifest([
   {
     operationId: 'account_get',
     method: 'GET',

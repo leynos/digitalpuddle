@@ -10,7 +10,10 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {sha256Hex} from '../src/openapi/artifact.ts';
-import {loadDigitalOceanOperationRegistry} from '../src/openapi/digitalocean-operation-registry.ts';
+import {
+  createDigitalOceanOperationRegistryLoader,
+  loadDigitalOceanOperationRegistry
+} from '../src/openapi/digitalocean-operation-registry.ts';
 import provenance from '../src/openapi/digitalocean.openapi.provenance.json' with {type: 'json'};
 import {OperationRegistryBuildError} from '../src/openapi/operation-registry-issues.ts';
 import {PinnedContractLoadError, readPinnedContract} from '../src/openapi/pinned-contract-file.ts';
@@ -52,4 +55,17 @@ for (const [code, metadata] of [
 it('reports structural schema issues after checking the hash', () => {
   const files = locations('{}', JSON.stringify({...provenance, generatedArtifactSha256: sha256Hex('{}')}));
   expect(() => loadDigitalOceanOperationRegistry(files)).toThrow('contract-document-invalid');
+});
+
+it('retries a failed load and caches only the successful registry for this caller', () => {
+  const files = locations('{', JSON.stringify(provenance));
+  const load = createDigitalOceanOperationRegistryLoader({locations: files});
+  expect(load).toThrow(OperationRegistryBuildError);
+  const {document, identity} = readPinnedContract();
+  const bytes = JSON.stringify(document);
+  writeFileSync(files.contractUrl, bytes);
+  writeFileSync(files.provenanceUrl, JSON.stringify({...provenance, generatedArtifactSha256: sha256Hex(bytes)}));
+  const registry = load();
+  expect(registry.identity.upstreamCommit).toBe(identity.upstreamCommit);
+  expect(load()).toBe(registry);
 });
