@@ -450,6 +450,10 @@ Stop and escalate when any of the following occurs:
 - [x] (2026-12-26) `EP-M3` Contract-document boundary schema, and the pure
       registry builder
   and queries.
+- [x] (2026-12-26) EP-M4 manifest checkpoint. Verified all 25 surviving
+  entries against the pin and compared both snapshots row by row. The public
+  metadata loses the rate-limit entry. The full matrix also loses the hidden
+  catch-all. The legend and remaining policy fields are unchanged.
 - [ ] `EP-M4` Reconcile the v1 manifest with the pin. Retype the unsupported
   helpers. Add the synchronous file adapter and the composition. Update the
   admin payload end to end.
@@ -461,6 +465,10 @@ Stop and escalate when any of the following occurs:
   changelog. Run the final gates.
 
 ## Surprises & discoveries
+
+- EP-M4 also affected two startup snapshots. The validation event records
+  the manifest count. Both differ only by the expected drop from 27 to 25 after
+  D4 and D5. The event schema is unchanged.
 
 - Observation: the v1 seed manifest does not match the pin. Nineteen of its 27
   entries use paths or parameter names that differ from the pinned templates.

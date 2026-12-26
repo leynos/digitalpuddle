@@ -30,14 +30,12 @@ export type {
 export {
   buildCapabilityDocumentationMetadata,
   buildCapabilityMatrix,
-  buildUnsupportedOperationLookup,
   capabilityLegend,
   getKnownCapabilityValues
 } from './projections.ts';
 export type {
   CapabilityDocumentationMetadata,
-  CapabilityMatrixRow,
-  UnsupportedOperationLookup
+  CapabilityMatrixRow
 } from './projections.ts';
 export {contractDocumentSchema, parseContractDocument, type ContractDocument} from './contract-document.ts';
 export {
