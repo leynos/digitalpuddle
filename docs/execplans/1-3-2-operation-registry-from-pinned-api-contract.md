@@ -468,6 +468,13 @@ Stop and escalate when any of the following occurs:
 
 ## Surprises & discoveries
 
+- Post-implementation review flagged complexity in path collection and the
+  parity oracle. Contract decoding and path collection now share
+  `contract-document.ts`. The registry owns overlay validation and lookup. The
+  parser separates individual segment validation from assembly, leaving the
+  four proof targets intact. The parity corpus and fixture are unchanged in
+  scope. Capability rejection cases share one table-driven test.
+
 - EP-M6 started with seven verification errors, including unproved comparator
   postconditions. Dafny verifies callers against contracts. Inverting the
   comparator broke both precedence postconditions (21 verified, two errors)

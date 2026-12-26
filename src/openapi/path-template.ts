@@ -22,16 +22,23 @@ export function templateSkeleton(segments: readonly PathSegment[]): string {
   return '/' + segments.map((s) => (s.isParameter ? '{}' : s.literal)).join('/');
 }
 
+function parseSegment(part: string): Pick<PathTemplateIssue, 'code'> | {name: string | undefined; value: PathSegment} {
+  if (!part) return {code: 'empty-path-segment'};
+  const name = /^\{([^{}]+)\}$/.exec(part)?.[1];
+  if (name !== undefined) return {name, value: {isParameter: true, literal: ''}};
+  if (/[{}]/.test(part)) return {code: 'partial-segment-parameter'};
+  return {name, value: {isParameter: false, literal: part}};
+}
+
 export function parsePathTemplate(template: string): ParsedTemplate | PathTemplateIssue {
   const segments: PathSegment[] = [];
   const parameterNames: string[] = [];
   if (!template.startsWith('/')) return {code: 'empty-path-segment', template};
   for (const part of template === '/' ? [] : template.slice(1).split('/')) {
-    if (!part) return {code: 'empty-path-segment', template};
-    const name = /^\{([^{}]+)\}$/.exec(part)?.[1];
-    if (name !== undefined) parameterNames.push(name);
-    else if (/[{}]/.test(part)) return {code: 'partial-segment-parameter', template};
-    segments.push(Object.freeze({isParameter: name !== undefined, literal: name === undefined ? part : ''}));
+    const segment = parseSegment(part);
+    if ('code' in segment) return {...segment, template};
+    if (segment.name !== undefined) parameterNames.push(segment.name);
+    segments.push(Object.freeze(segment.value));
   }
   return Object.freeze({
     template,

@@ -2,20 +2,18 @@
 import {
   capabilityValues,
   createOperationKey,
-  httpMethodSchema,
   type Capability,
   type CapabilityManifestEntry,
   type HttpMethod
 } from './capabilities.ts';
-import {operationMethods, type ContractDocument} from './contract-document.ts';
-import {sortIssues, type OperationRegistryIssue} from './operation-registry-issues.ts';
 import {
-  extractPathParameters,
-  parsePathTemplate,
-  resolveSegments,
-  splitRequestPath,
-  type ParsedTemplate
-} from './path-template.ts';
+  collectContractPaths,
+  type ContractDocument,
+  type ContractOperation,
+  type ContractRoute
+} from './contract-document.ts';
+import {sortIssues, type OperationRegistryIssue} from './operation-registry-issues.ts';
+import {extractPathParameters, parsePathTemplate, resolveSegments, splitRequestPath} from './path-template.ts';
 import {unsupportedRuntime} from './v1-capability-manifest.ts';
 
 export interface PinnedContractIdentity {
@@ -32,13 +30,7 @@ export interface OperationClassification {
   readonly notes: string | undefined;
   readonly source: 'manifest' | 'default';
 }
-export interface RegisteredOperation {
-  readonly operationId: string;
-  readonly method: HttpMethod;
-  readonly pathTemplate: string;
-  readonly operationKey: string; // createOperationKey(method, pathTemplate)
-  readonly tag: string | undefined; // first OpenAPI tag
-  readonly summary: string | undefined;
+export interface RegisteredOperation extends ContractOperation {
   readonly classification: OperationClassification;
 }
 export type RequestResolution =
@@ -72,79 +64,11 @@ interface RegistryInput {
   readonly defaultReleaseStage: string;
 }
 
-type Metadata = Omit<RegisteredOperation, 'classification'>;
-interface Route {
-  parsed: ParsedTemplate;
-  methods: HttpMethod[];
-}
-function append<K, V>(index: Map<K, V[]>, key: K, value: V) {
-  const values = index.get(key);
-  if (values) values.push(value);
-  else index.set(key, [value]);
-}
-
-function collectOperations(
-  template: string,
-  item: ContractDocument['paths'][string],
-  methods: HttpMethod[],
-  state: {metadata: Metadata[]; excluded: string[]; keysById: Map<string, string[]>; issues: OperationRegistryIssue[]}
+function overlayFor(
+  metadata: ContractOperation[],
+  entries: RegistryInput['classifications'],
+  issues: OperationRegistryIssue[]
 ) {
-  for (const verb of operationMethods) {
-    const operation = item[verb];
-    if (!operation) continue;
-    const method = verb.toUpperCase();
-    const operationKey = createOperationKey(method, template);
-    if (!template.startsWith('/v2/')) {
-      state.excluded.push(operationKey);
-      continue;
-    }
-    const accepted = httpMethodSchema.safeParse(method);
-    if (!accepted.success) {
-      state.issues.push({code: 'unsupported-http-method', template, method});
-      continue;
-    }
-    methods.push(accepted.data);
-    const {operationId, tags, summary} = operation;
-    append(state.keysById, operationId, operationKey);
-    state.metadata.push({
-      operationId,
-      method: accepted.data,
-      pathTemplate: template,
-      operationKey,
-      tag: tags?.[0],
-      summary
-    });
-  }
-}
-
-function collect(contract: ContractDocument, issues: OperationRegistryIssue[]) {
-  const routes = new Map<string, Route>();
-  const metadata: Metadata[] = [];
-  const excluded: string[] = [];
-  const keysById = new Map<string, string[]>();
-  const templates = new Map<string, string[]>();
-  for (const [template, item] of Object.entries(contract.paths).toSorted(([a], [b]) => (a < b ? -1 : Number(a > b)))) {
-    const methods: HttpMethod[] = [];
-
-    if (template.startsWith('/v2/')) {
-      const parsed = parsePathTemplate(template);
-      if ('code' in parsed) {
-        issues.push(parsed);
-        continue;
-      }
-      append(templates, parsed.skeleton, template);
-      routes.set(parsed.skeleton, {parsed, methods});
-    }
-    collectOperations(template, item, methods, {metadata, excluded, keysById, issues});
-  }
-  for (const group of templates.values())
-    if (group.length > 1) issues.push({code: 'path-template-collision', templates: group});
-  for (const [operationId, keys] of keysById)
-    if (keys.length > 1) issues.push({code: 'duplicate-operation-id', operationId, operationKeys: keys.toSorted()});
-  return {routes, metadata, excluded};
-}
-
-function overlayFor(metadata: Metadata[], entries: RegistryInput['classifications'], issues: OperationRegistryIssue[]) {
   const pinned = new Map(metadata.map((op) => [op.operationId, op]));
   const overlay = new Map<string, CapabilityManifestEntry>();
   for (const entry of entries) {
@@ -165,23 +89,43 @@ function overlayFor(metadata: Metadata[], entries: RegistryInput['classification
   }
   return overlay;
 }
-function classify(op: Metadata, entry: CapabilityManifestEntry | undefined, stage: string): OperationClassification {
+function classify(
+  op: ContractOperation,
+  entry: CapabilityManifestEntry | undefined,
+  stage: string
+): OperationClassification {
+  const classification = entry ?? {
+    capability: 'unsupported' as const,
+    releaseStage: stage,
+    productArea: op.tag ?? 'Untagged',
+    exposeInDocs: true,
+    runtime: unsupportedRuntime
+  };
   return Object.freeze({
-    capability: entry?.capability ?? 'unsupported',
-    releaseStage: entry?.releaseStage ?? stage,
-    productArea: entry?.productArea ?? op.tag ?? 'Untagged',
-    exposeInDocs: entry?.exposeInDocs ?? true,
-    runtime: Object.freeze({...(entry?.runtime ?? unsupportedRuntime)}),
+    capability: classification.capability,
+    releaseStage: classification.releaseStage,
+    productArea: classification.productArea,
+    exposeInDocs: classification.exposeInDocs,
+    runtime: Object.freeze({...classification.runtime}),
     followOnPhase: entry?.followOnPhase,
     notes: entry?.notes,
     source: entry ? 'manifest' : 'default'
   });
 }
-function makeResolver(routes: Map<string, Route>, byKey: Map<string, RegisteredOperation>) {
-  const buckets = new Map<number, Route[]>();
+function groupByDepth(routes: Map<string, ContractRoute>) {
+  const buckets = new Map<number, ContractRoute[]>();
   for (const route of routes.values()) {
-    if (route.methods.length > 0) append(buckets, route.parsed.segments.length, route);
+    if (route.methods.length === 0) continue;
+    const depth = route.parsed.segments.length;
+    const rows = buckets.get(depth) ?? [];
+    rows.push(route);
+    buckets.set(depth, rows);
   }
+  return buckets;
+}
+
+function makeResolver(routes: Map<string, ContractRoute>, byKey: Map<string, RegisteredOperation>) {
+  const buckets = groupByDepth(routes);
   return (method: string, path: string): RequestResolution => {
     if (!path.startsWith('/v2/')) return {kind: 'not-found'};
     const request = splitRequestPath(path);
@@ -205,7 +149,7 @@ function makeResolver(routes: Map<string, Route>, byKey: Map<string, RegisteredO
 
 export function buildOperationRegistry(input: RegistryInput): OperationRegistryBuildResult {
   const issues: OperationRegistryIssue[] = [];
-  const {routes, metadata, excluded} = collect(input.contract, issues);
+  const {routes, metadata, excluded} = collectContractPaths(input.contract, issues);
   const overlay = overlayFor(metadata, input.classifications, issues);
   if (issues.length > 0) return {ok: false, issues: sortIssues(issues)};
   const operations = Object.freeze(

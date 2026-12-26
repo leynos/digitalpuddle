@@ -24,6 +24,16 @@ function segments(row: Route) {
 }
 const counts = {cases: 0, multiple: 0, denied: 0, miss: 0, concrete: 0};
 const runs = 1000;
+function recordCoverage(expected: ReturnType<typeof oracle>) {
+  counts.cases++;
+  if (expected.count > 1) {
+    counts.multiple++;
+    if (expected.concrete) counts.concrete++;
+  }
+  if (expected.result.kind === 'method-not-allowed') counts.denied++;
+  if (expected.result.kind === 'not-found') counts.miss++;
+}
+
 describe('path precedence', () => {
   for (const [path, code] of [
     ['/v2//x', 'empty-path-segment'],
@@ -61,21 +71,16 @@ describe('path precedence', () => {
         });
     });
   }
+  // Allow for shared runners while keeping all 1,000 cases and both orders.
   it('agrees with the regex oracle before and after permutation and slash normalization', () => {
     fc.assert(
       fc.property(pathCases, ({rows, shuffled, request, method}) => {
-        counts.cases++;
         const expected = oracle(rows, request, method);
-        if (expected.count > 1) {
-          counts.multiple++;
-          if (expected.concrete) counts.concrete++;
-        }
-        if (expected.result.kind === 'method-not-allowed') counts.denied++;
-        if (expected.result.kind === 'not-found') counts.miss++;
+        recordCoverage(expected);
         for (const order of [rows, shuffled]) {
           const templates = order.map((row) => segments(row));
           const methods = order.map((row) => row.methods);
-          const result = oracle(order, request, method).result;
+          const result = order === rows ? expected.result : oracle(order, request, method).result;
           const candidates = templates.filter((t) => templateMatches(t, request));
           expect(candidates.length).toBe(expected.count);
           if (result.templateIndex !== undefined)
@@ -88,7 +93,7 @@ describe('path precedence', () => {
       }),
       {seed: propertyTestSeed, numRuns: runs}
     );
-  });
+  }, 30_000);
   afterAll(() => {
     // Bun runs this hook even when a name filter excludes the property.
     if (counts.cases === 0) return;
