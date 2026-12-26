@@ -25,13 +25,13 @@ import {
   capabilityValues,
   createOperationKey,
   validateCapabilityManifest,
-  v1CapabilityManifest,
   type Capability,
   type CapabilityManifestEntry,
   type CapabilityManifestEntryInput,
   type HttpMethod,
   type RuntimeBehaviour
 } from './capabilities.ts';
+import {v1CapabilityManifest} from './v1-capability-manifest.ts';
 
 export type CapabilityMatrixRow = {
   operationKey: string;

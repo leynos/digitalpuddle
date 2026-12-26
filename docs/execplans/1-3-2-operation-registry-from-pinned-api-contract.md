@@ -442,7 +442,8 @@ Stop and escalate when any of the following occurs:
 - [x] (2026-12-26) `EP-M0` LemmaScript feasibility prototype and the
       `make prove`
   scaffolding.
-- [ ] `EP-M1` Split `src/openapi/capabilities.ts` into policy and data modules.
+- [x] (2026-12-26) `EP-M1` Split `src/openapi/capabilities.ts` into policy and
+      data modules.
   This is a refactor, with no behaviour change.
 - [ ] `EP-M2` Path-template domain module, with unit and property tests.
 - [ ] `EP-M3` Contract-document boundary schema, and the pure registry builder
@@ -776,7 +777,9 @@ Stop and escalate when any of the following occurs:
 ## Outcomes & retrospective
 
 EP-M0 verified the record encoding and detected the seeded inversion. No
-production code changed. EP-M1 through EP-M7 remain open.
+production code changed. EP-M1 moved the v1 data and runtime presets into their
+own module. The barrel retains the same exports and all OpenAPI modules now fit
+within 400 lines. EP-M2 through EP-M7 remain open.
 
 ## Context and orientation
 

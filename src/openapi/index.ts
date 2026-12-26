@@ -17,9 +17,9 @@ export {
   requiresEnginePort,
   runtimeBehaviourSchema,
   runtimeBehaviourValues,
-  validateCapabilityManifest,
-  v1CapabilityManifest
+  validateCapabilityManifest
 } from './capabilities.ts';
+export {v1CapabilityManifest} from './v1-capability-manifest.ts';
 export type {
   Capability,
   CapabilityManifestEntry,

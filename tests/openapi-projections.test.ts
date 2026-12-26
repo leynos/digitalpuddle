@@ -2,13 +2,14 @@
 import {describe, expect, it} from 'bun:test';
 import fc from 'fast-check';
 import {toUnsupportedOperationResponse} from '../src/handlers/unsupported.ts';
-import {createOperationKey, v1CapabilityManifest} from '../src/openapi/capabilities.ts';
+import {createOperationKey} from '../src/openapi/capabilities.ts';
 import {
   buildCapabilityDocumentationMetadata,
   buildCapabilityMatrix,
   buildUnsupportedOperationLookup,
   getKnownCapabilityValues
 } from '../src/openapi/projections.ts';
+import {v1CapabilityManifest} from '../src/openapi/v1-capability-manifest.ts';
 
 const rowByOperationId = (operationId: string) => {
   const row = buildCapabilityMatrix().find((candidate) => candidate.operationId === operationId);
