@@ -52,9 +52,14 @@ export function splitRequestPath(path: string): readonly string[] {
 // justify indexed access. The resolver receives aligned template and method
 // arrays and only compares templates that match the same request.
 export function templateMatches(segments: readonly PathSegment[], request: readonly string[]): boolean {
+  //@ verify
+  //@ ensures \result <==> Matches(segments, request)
   if (segments.length !== request.length) return false;
   let i = 0;
   while (i < segments.length) {
+    //@ invariant 0 <= i && i <= segments.length
+    //@ invariant forall(k: nat, k < i ==> Accepts(segments[k], request[k]))
+    //@ decreases segments.length - i
     if (segments[i]!.isParameter) {
       if (request[i] === '') return false;
     } else if (segments[i]!.literal !== request[i]) return false;
@@ -65,8 +70,17 @@ export function templateMatches(segments: readonly PathSegment[], request: reado
 
 /** Compare equal-depth paths, ranking the first literal ahead of a parameter. */
 export function compareSpecificity(a: readonly PathSegment[], b: readonly PathSegment[]): -1 | 0 | 1 {
+  //@ verify
+  //@ requires a.length === b.length
+  //@ ensures (\result === -1) <==> morePrecise(a, b)
+  //@ ensures (\result === 1) <==> morePrecise(b, a)
+  //@ ensures -1 <= \result && \result <= 1
+  //@ ensures \result === 0 ==> EqualKinds(a, b)
   let i = 0;
   while (i < a.length) {
+    //@ invariant 0 <= i && i <= a.length
+    //@ invariant forall(k: nat, k < i ==> a[k].isParameter === b[k].isParameter)
+    //@ decreases a.length - i
     if (a[i]!.isParameter !== b[i]!.isParameter) {
       if (a[i]!.isParameter) return 1;
       return -1;
@@ -78,9 +92,17 @@ export function compareSpecificity(a: readonly PathSegment[], b: readonly PathSe
 
 /** Return the winning index among non-empty, equal-depth candidates. */
 export function selectMostSpecific(candidates: readonly (readonly PathSegment[])[]): number {
+  //@ verify
+  //@ requires candidates.length > 0
+  //@ requires DistinctKinds(candidates)
+  //@ ensures Winner(candidates, candidates.length, \result)
+  //@ ensures forall(k: nat, k < candidates.length && allLiteral(candidates[k]) ==> \result === k)
   let best = 0;
   let i = 1;
   while (i < candidates.length) {
+    //@ invariant 1 <= i && i <= candidates.length
+    //@ invariant Winner(candidates, i, best)
+    //@ decreases candidates.length - i
     if (compareSpecificity(candidates[i]!, candidates[best]!) === -1) best = i;
     i = i + 1;
   }
@@ -93,10 +115,17 @@ export function resolveSegments(
   request: readonly string[],
   method: string
 ): SegmentResolution {
+  //@ verify
+  //@ requires templates.length === methodSets.length
+  //@ requires DistinctPaths(templates)
+  //@ ensures Decision(templates, methodSets, request, method, \result)
   // Select the path before checking its methods to prevent fallback on a 405.
   let best = -1;
   let i = 0;
   while (i < templates.length) {
+    //@ invariant 0 <= i && i <= templates.length
+    //@ invariant BestMatch(templates, request, i, best)
+    //@ decreases templates.length - i
     if (
       templateMatches(templates[i]!, request) &&
       (best === -1 || compareSpecificity(templates[i]!, templates[best]!) === -1)
@@ -107,6 +136,9 @@ export function resolveSegments(
   if (best === -1) return {kind: 'not-found'};
   let j = 0;
   while (j < methodSets[best]!.length) {
+    //@ invariant 0 <= j && j <= methodSets[best].length
+    //@ invariant forall(k: nat, k < j ==> methodSets[best][k] !== method)
+    //@ decreases methodSets[best].length - j
     if (methodSets[best]![j] === method) return {kind: 'operation', templateIndex: best};
     j = j + 1;
   }

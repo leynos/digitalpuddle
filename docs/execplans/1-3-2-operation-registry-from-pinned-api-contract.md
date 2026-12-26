@@ -461,12 +461,22 @@ Stop and escalate when any of the following occurs:
 - [x] (2026-12-26) `EP-M5` `openapi-backend` parity guard, with the pinned
       divergence
   fixture.
-- [ ] `EP-M6` Complete the LemmaScript proof of precedence and resolution, and
-  wire `make prove` into CI.
+- [x] (2026-12-26) `EP-M6` Prove precedence and resolution and add the CI
+      proof gate.
 - [ ] `EP-M7` Write ADR 0009. Update the design, guides, roadmap, and
   changelog. Run the final gates.
 
 ## Surprises & discoveries
+
+- EP-M6 started with seven verification errors, including unproved comparator
+  postconditions. Dafny verifies callers against contracts. Inverting the
+  comparator broke both precedence postconditions (21 verified, two errors)
+  after reconciling the generated branch with the proof hints. Reversing the
+  selector separately broke its winner invariant. Returning index zero broke
+  the winner postcondition and, in isolation, the concrete-first postcondition.
+  Returning 404 for a missing method broke the decision postcondition (21
+  verified, one error). Restoring the staged sources left no working diff. Logs
+  are under `/tmp/dp120-m6-*` on the implementation host.
 
 - EP-M4 also affected two startup snapshots. The validation event records
   the manifest count. Both differ only by the expected drop from 27 to 25 after
@@ -802,8 +812,8 @@ operations and 15 exclusions. All lookup methods agreed. The manifest supplies
 default to scriptable failed the count test. EP-M5 compared 3,790 distinct
 requests. All 35 method fallthroughs and both literal-length disagreements
 involve unsupported operations only. The reviewed allow-list is empty. The
-empty fixture and a deleted row both failed the test. EP-M6 and EP-M7 remain
-open.
+empty fixture and a deleted row both failed the test. EP-M6 verified 22 units
+with zero errors, including the project witness. EP-M7 remains open.
 
 ## Context and orientation
 
