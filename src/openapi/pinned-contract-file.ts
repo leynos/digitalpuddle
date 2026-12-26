@@ -46,6 +46,24 @@ function decode(bytes: Uint8Array): JsonValue {
   return jsonValueSchema.parse(JSON.parse(text));
 }
 
+export type PinnedContractReadResult =
+  | {readonly ok: true; readonly contract: PinnedContract}
+  | {readonly ok: false; readonly error: PinnedContractLoadError};
+
+/** Read and verify both files, returning expected I/O and data failures as values. */
+export function tryReadPinnedContract(locations?: ContractLocations): PinnedContractReadResult {
+  try {
+    return {ok: true, contract: readPinnedContract(locations)};
+  } catch (error) {
+    if (error instanceof PinnedContractLoadError) return {ok: false, error};
+    throw error;
+  }
+}
+
+/**
+ * Read the verified contract or use `tryReadPinnedContract` for a typed result.
+ * @throws PinnedContractLoadError if reading, decoding or verification fails.
+ */
 export function readPinnedContract(locations: ContractLocations = {}): PinnedContract {
   const contractUrl = locations.contractUrl ?? new URL('digitalocean.openapi.json', import.meta.url);
   const provenanceUrl = locations.provenanceUrl ?? new URL('digitalocean.openapi.provenance.json', import.meta.url);

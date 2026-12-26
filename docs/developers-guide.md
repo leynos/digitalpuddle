@@ -332,6 +332,15 @@ observe successful construction. A failed build can be retried.
 successful build. Explicit locations use an independent loader. Manifest
 validation at import time is silent. Queries only read memory.
 
+For explicit failure handling, `tryReadPinnedContract` returns a
+`PinnedContractReadResult`. Inspect `ok` before using `contract` or the
+`PinnedContractLoadError`. Likewise, `tryLoadDigitalOceanOperationRegistry` and
+an isolated loader's `tryLoad()` return a `RegistryLoadResult` with either
+`registry` or an `OperationRegistryBuildError`. Its `issues` describe invalid
+data and its `cause` preserves an adapter failure. The corresponding throwing
+calls are `readPinnedContract`, `loadDigitalOceanOperationRegistry`, and
+calling the isolated loader directly.
+
 The registry exposes `findByOperationId`, `findByMethodAndTemplate`,
 `listByCapability`, and `resolveRequest`. The method/template query compares
 skeletons, so parameter names may differ while the pinned template is returned.
