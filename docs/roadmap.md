@@ -386,6 +386,11 @@ entering v1 without evidence.
 
 - [ ] 5.2.1. Add a `NullDropletEngine` or small container-backed Droplet slice
       if customer tests require Droplet control-plane behaviour.
+  - For a single page of read-only discovery data, run
+    `bun src/tagged-droplets.ts seed.json` (#146). The server prints its
+    loopback port as JSON. Seed `droplets` with numeric `id`, `name`, `tags`,
+    and `networks.v4` entries containing `type` and `ip_address`. This isolated
+    fixture leaves the default capability matrix unchanged.
   - Requires phase 4.
   - See `digitalpuddle-technical-design.md` §§3, 9.1, 12.3, and 20.
   - See `adrs/adr-0006-v1-product-boundaries.md`.
