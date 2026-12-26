@@ -447,7 +447,8 @@ Stop and escalate when any of the following occurs:
   This is a refactor, with no behaviour change.
 - [x] (2026-12-26) `EP-M2` Path-template domain module, with unit and property
       tests.
-- [ ] `EP-M3` Contract-document boundary schema, and the pure registry builder
+- [x] (2026-12-26) `EP-M3` Contract-document boundary schema, and the pure
+      registry builder
   and queries.
 - [ ] `EP-M4` Reconcile the v1 manifest with the pin. Retype the unsupported
   helpers. Add the synchronous file adapter and the composition. Update the
@@ -783,7 +784,10 @@ own module. The barrel retains the same exports and all OpenAPI modules now fit
 within 400 lines. EP-M2 matched the independent regex oracle over 1,000 seeded
 cases. The throwing stubs failed, and selecting the first candidate shrank to a
 counterexample in 16 steps. Removing trailing slash normalization also failed.
-EP-M3 through EP-M7 remain open.
+EP-M3 added contract decoding, classification, lookup and diagnostics. All 12
+new registry tests failed against stubs and passed after implementation. The
+layout suite also checks transitive runtime imports. EP-M4 through EP-M7 remain
+open.
 
 ## Context and orientation
 
