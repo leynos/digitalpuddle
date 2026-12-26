@@ -1,0 +1,54 @@
+/** @file Verify the pinned contract bytes before decoding any operation data. */
+import {readFileSync} from 'node:fs';
+import {
+  assertDigitalOceanOpenApiProvenanceMatchesArtifact,
+  jsonValueSchema,
+  validateDigitalOceanOpenApiProvenance,
+  type JsonValue
+} from './artifact.ts';
+import type {PinnedContractIdentity} from './operation-registry.ts';
+
+export interface ContractLocations {
+  readonly contractUrl?: URL;
+  readonly provenanceUrl?: URL;
+}
+export interface PinnedContract {
+  readonly document: JsonValue;
+  readonly identity: PinnedContractIdentity;
+}
+type LoadCode = 'contract-hash-mismatch' | 'provenance-invalid' | 'contract-document-invalid';
+export class PinnedContractLoadError extends Error {
+  constructor(
+    readonly code: LoadCode,
+    options: ErrorOptions
+  ) {
+    super('Cannot load pinned OpenAPI contract: ' + code, options);
+    this.name = 'PinnedContractLoadError';
+  }
+}
+
+function checked<T>(code: LoadCode, read: () => T): T {
+  try {
+    return read();
+  } catch (error) {
+    throw new PinnedContractLoadError(code, {cause: error});
+  }
+}
+function decode(bytes: Uint8Array): JsonValue {
+  const text = new TextDecoder('utf-8', {fatal: true}).decode(bytes);
+  return jsonValueSchema.parse(JSON.parse(text));
+}
+
+export function readPinnedContract(locations: ContractLocations = {}): PinnedContract {
+  const contractUrl = locations.contractUrl ?? new URL('digitalocean.openapi.json', import.meta.url);
+  const provenanceUrl = locations.provenanceUrl ?? new URL('digitalocean.openapi.provenance.json', import.meta.url);
+  const provenance = checked('provenance-invalid', () =>
+    validateDigitalOceanOpenApiProvenance(decode(readFileSync(provenanceUrl)))
+  );
+  const bytes = checked('contract-document-invalid', () => readFileSync(contractUrl));
+  checked('contract-hash-mismatch', () => assertDigitalOceanOpenApiProvenanceMatchesArtifact(provenance, bytes));
+  return {
+    document: checked('contract-document-invalid', () => decode(bytes)),
+    identity: {upstreamCommit: provenance.upstreamCommit, contractSha256: provenance.generatedArtifactSha256}
+  };
+}
