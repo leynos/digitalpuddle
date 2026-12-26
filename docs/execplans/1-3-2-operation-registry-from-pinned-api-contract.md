@@ -454,7 +454,8 @@ Stop and escalate when any of the following occurs:
   entries against the pin and compared both snapshots row by row. The public
   metadata loses the rate-limit entry. The full matrix also loses the hidden
   catch-all. The legend and remaining policy fields are unchanged.
-- [ ] `EP-M4` Reconcile the v1 manifest with the pin. Retype the unsupported
+- [x] (2026-12-26) `EP-M4` Reconcile the v1 manifest with the pin. Retype the
+      unsupported
   helpers. Add the synchronous file adapter and the composition. Update the
   admin payload end to end.
 - [ ] `EP-M5` `openapi-backend` parity guard, with the pinned divergence
@@ -794,8 +795,10 @@ cases. The throwing stubs failed, and selecting the first candidate shrank to a
 counterexample in 16 steps. Removing trailing slash normalization also failed.
 EP-M3 added contract decoding, classification, lookup and diagnostics. All 12
 new registry tests failed against stubs and passed after implementation. The
-layout suite also checks transitive runtime imports. EP-M4 through EP-M7 remain
-open.
+layout suite also checks transitive runtime imports. EP-M4 verified 620
+operations and 15 exclusions. All lookup methods agreed. The manifest supplies
+25 entries. The other 595 operations default to unsupported. Changing that
+default to scriptable failed the count test. EP-M5 through EP-M7 remain open.
 
 ## Context and orientation
 

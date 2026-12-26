@@ -23,8 +23,16 @@ export function sortIssues(issues: readonly OperationRegistryIssue[]): readonly 
 }
 
 export class OperationRegistryBuildError extends Error {
-  constructor(readonly issues: readonly OperationRegistryIssue[]) {
-    super('Operation registry build failed: ' + JSON.stringify(issues));
+  constructor(
+    readonly issues: readonly OperationRegistryIssue[],
+    options?: ErrorOptions
+  ) {
+    super(
+      issues.length > 0
+        ? 'Operation registry build failed: ' + JSON.stringify(issues)
+        : 'Operation registry load failed',
+      options
+    );
     this.name = 'OperationRegistryBuildError';
   }
 }

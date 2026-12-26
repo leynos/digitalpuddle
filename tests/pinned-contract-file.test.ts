@@ -1,0 +1,50 @@
+/** @file Exercise the file boundary without modifying checked-in artefacts. */
+import {afterEach, expect, it} from 'bun:test';
+import {mkdtempSync, rmSync, writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import path from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {sha256Hex} from '../src/openapi/artifact.ts';
+import {loadDigitalOceanOperationRegistry} from '../src/openapi/digitalocean-operation-registry.ts';
+import provenance from '../src/openapi/digitalocean.openapi.provenance.json' with {type: 'json'};
+import {OperationRegistryBuildError} from '../src/openapi/operation-registry-issues.ts';
+import {PinnedContractLoadError, readPinnedContract} from '../src/openapi/pinned-contract-file.ts';
+
+const dirs: string[] = [];
+afterEach(() => {
+  for (const dir of dirs.splice(0)) rmSync(dir, {recursive: true, force: true});
+});
+
+function locations(document: string, metadata: string) {
+  const dir = mkdtempSync(path.join(tmpdir(), 'digitalpuddle-pin-'));
+  dirs.push(dir);
+  const contractUrl = pathToFileURL(path.join(dir, 'contract.json'));
+  const provenanceUrl = pathToFileURL(path.join(dir, 'provenance.json'));
+  writeFileSync(contractUrl, document);
+  writeFileSync(provenanceUrl, metadata);
+  return {contractUrl, provenanceUrl};
+}
+for (const [code, metadata] of [
+  ['contract-hash-mismatch', provenance],
+  ['provenance-invalid', {}],
+  ['contract-document-invalid', {...provenance, generatedArtifactSha256: sha256Hex('{')}]
+] as const) {
+  it('preserves the cause of ' + code + ' even after a successful default load', () => {
+    const cached = loadDigitalOceanOperationRegistry();
+    const files = locations('{', JSON.stringify(metadata));
+    expect(() => readPinnedContract(files)).toThrow(PinnedContractLoadError);
+    try {
+      loadDigitalOceanOperationRegistry(files);
+      throw new Error('Expected pinned load to fail');
+    } catch (error) {
+      if (!(error instanceof OperationRegistryBuildError)) throw error;
+      expect(error.cause).toBeInstanceOf(PinnedContractLoadError);
+      expect(error.cause).toMatchObject({code, cause: expect.any(Error)});
+    }
+    expect(loadDigitalOceanOperationRegistry()).toBe(cached);
+  });
+}
+it('reports structural schema issues after checking the hash', () => {
+  const files = locations('{}', JSON.stringify({...provenance, generatedArtifactSha256: sha256Hex('{}')}));
+  expect(() => loadDigitalOceanOperationRegistry(files)).toThrow('contract-document-invalid');
+});
