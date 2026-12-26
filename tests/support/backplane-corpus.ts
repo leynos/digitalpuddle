@@ -1,4 +1,9 @@
-/** @file Exercise literal siblings at each parameter position across compatible paths. */
+/** @file Generate concrete paths that expose backplane precedence differences.
+ *
+ * Builds compatible template pairs with literal and parameter siblings at
+ * each segment position, then varies request paths and methods. The parity
+ * test feeds this corpus to both the registry and the backplane router.
+ */
 import {httpMethodValues} from '../../src/openapi/capabilities.ts';
 import type {OperationRegistry} from '../../src/openapi/operation-registry.ts';
 

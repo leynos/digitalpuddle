@@ -468,6 +468,13 @@ Stop and escalate when any of the following occurs:
 
 ## Surprises & discoveries
 
+- The hosted assessment found that query agreement alone could miss an
+  omitted identity paired with an extra row. A separate enumeration now
+  compares sorted method, template, and operation ID triples with the raw pin,
+  including multiplicity. An explicit locations object bypasses the singleton
+  cache for the timed build. The mutation transcripts below preserve the
+  diagnostic evidence outside the implementation host.
+
 - Post-implementation review flagged complexity in path collection and the
   parity oracle. Contract decoding and path collection now share
   `contract-document.ts`. The registry owns overlay validation and lookup. The
@@ -2033,6 +2040,59 @@ Quality criteria:
 - **Performance.** Building the registry from the real pin completes within
   a generous 2,000 ms bound, and the test logs the measured value. The parity
   test completes within its 30 s timeout.
+
+### EP-M6 mutation transcripts
+
+The following verifier excerpts omit absolute paths and repeated diagnostics.
+The comparator inversion required reconciling the generated condition with the
+adjacent proof hints. Guarding the hints let verification reach the
+postconditions. Dafny uses the comparator contract when verifying callers, so
+selection was also mutated separately.
+
+#### Invert the comparator branch
+
+```text
+make prove
+path-template.dfy(51,8): Error: a postcondition could not be proved on this return path
+34 |   ensures ((res == -1) <==> morePrecise(a, b))
+path-template.dfy(51,8): Error: a postcondition could not be proved on this return path
+35 |   ensures ((res == 1) <==> morePrecise(b, a))
+Dafny program verifier finished with 21 verified, 2 errors
+```
+
+#### Prefer the less specific candidate
+
+```text
+make prove
+path-template.dfy(73,20): Error: this invariant could not be proved to be maintained by the loop
+73 |     invariant Winner(candidates, i, best)
+Dafny program verifier finished with 21 verified, 1 error
+```
+
+#### Return index zero with the concrete-first clause isolated
+
+```text
+dafny verify --filter-symbol=selectMostSpecific dp120-m6-concrete.dfy
+dp120-m6-concrete.dfy(89,2): Error: a postcondition could not be proved on this return path
+65 |   ensures forall k: nat :: ((k < |candidates|) ==> allLiteral(candidates[k]) ==> (res == k))
+Dafny program verifier finished with 1 verified, 1 error
+```
+
+#### Return not-found for a missing method
+
+```text
+make prove
+path-template.dfy(144,2): Error: a postcondition could not be proved on this return path
+96 |   ensures Decision(templates, methodSets, request, method_, res)
+Dafny program verifier finished with 21 verified, 1 error
+```
+
+#### Restore and regenerate
+
+```text
+make prove
+Dafny program verifier finished with 22 verified, 0 errors
+```
 
 ## Idempotence and recovery
 

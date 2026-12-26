@@ -1,4 +1,9 @@
-/** @file Independent regex matcher ranked by lexicographic literal masks. */
+/** @file Provide an independent oracle for path precedence properties.
+ *
+ * Matches templates using a separately built regular expression and ranks
+ * them by literal-position masks. Property tests use this implementation as
+ * their expected result instead of calling production matching helpers.
+ */
 import type {Route} from './path-template-generators.ts';
 
 function compareMasks(a: {mask: string}, b: {mask: string}) {

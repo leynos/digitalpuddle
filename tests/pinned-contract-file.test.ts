@@ -1,4 +1,9 @@
-/** @file Exercise the file boundary without modifying checked-in artefacts. */
+/** @file Exercise contract file validation without changing checked-in data.
+ *
+ * Uses temporary copies and location overrides to test provenance, digest,
+ * and schema failures at the filesystem boundary. The production loader is
+ * supplied by `pinned-contract-file.ts`.
+ */
 import {afterEach, expect, it} from 'bun:test';
 import {mkdtempSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';

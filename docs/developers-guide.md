@@ -64,7 +64,7 @@ Current Architectural Decision Records cover:
 - the transitional inherited-boundary decision, now discharged by roadmap 1.2.3;
 - the v1 product boundaries for node pools, Spaces, Droplets, and doctl;
 - the release capability policy for `scriptable`, `engine-backed`, `stubbed`,
-  and `unsupported` operations; and
+  and `unsupported` operations;
 - lint ownership and the pinned Oxlint plug-ins; and
 - the operation registry resolution rules in
   [ADR 0009](adrs/adr-0009-operation-registry-resolution.md).
@@ -349,6 +349,46 @@ a wrong Dafny version, a timeout above 60 seconds, a changed generated proof,
 or a verified count below the recorded floor. The CI proof step must not use
 `continue-on-error`, which is a review blocker.
 
+#### Prerequisites for `make prove`
+
+Install Bun dependencies first. This provides the `lsc` executable from
+LemmaScript 0.6.10:
+
+```bash
+bun install
+```
+
+The proof uses the Dafny 4.11.x .NET tool and Z3 4.12.1. Install the .NET 8 SDK
+on `PATH` using the official installation instructions.[^1] Install Dafny
+globally:
+
+```bash
+dotnet tool install --global dafny --version 4.11.0
+```
+
+Make the .NET global tools directory available on `PATH`. Download the Z3
+4.12.1 Linux archive used by CI, verify its checksum against the CI pin, and
+put its executable on `PATH` as `z3`:
+
+```bash
+work=$(mktemp -d)
+archive=z3-4.12.1-x64-glibc-2.35
+curl --fail --retry 3 -sSL -o "$work/z3.zip" \
+  "https://github.com/Z3Prover/z3/releases/download/z3-4.12.1/$archive.zip"
+echo "c5360fd157b0f861ec8780ba3e51e2197e9486798dc93cd878df69a4b0c2b7c5  $work/z3.zip" | sha256sum --check &&
+  unzip -q "$work/z3.zip" -d "$work" &&
+  install -Dm755 "$work/$archive/bin/z3" "$HOME/.dotnet/tools/z3/bin/z3-4.12.1" &&
+  ln -sf z3-4.12.1 "$HOME/.dotnet/tools/z3/bin/z3"
+export PATH="$HOME/.dotnet/tools/z3/bin:$HOME/.dotnet/tools:$PATH"
+```
+
+Run `make prove` directly. It is not part of `make all`; CI invokes it as a
+separate required step. The parity test uses the development dependency
+`openapi-backend` 5.18.0. The proof annotation tool is the `lemmascript`
+development dependency at 0.6.10.
+
+#### Pin refresh and follow-up
+
 When refreshing the pinned OpenAPI commit, rerun the exhaustive operation count
 and reconciliation tests and the request parity test. Inspect every new
 backplane divergence and update the divergence fixture in a separate reviewed
@@ -408,3 +448,5 @@ New DigitalPuddle code should follow these rules:
 
 See [ADR 0005](adrs/adr-0005-transitional-simulacat-boundaries.md) and its
 2026-12-01 amendment for the decision history.
+
+[^1]: [Install .NET](https://learn.microsoft.com/dotnet/core/install/).

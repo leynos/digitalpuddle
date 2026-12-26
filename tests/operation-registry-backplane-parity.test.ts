@@ -1,4 +1,10 @@
-/** @file Pin classified differences between registry selection and Simulacrum routing. */
+/** @file Pin divergences between registry selection and backplane routing.
+ *
+ * Compares generated concrete requests against `openapi-backend` and requires
+ * each difference to match the reviewed divergence fixture and support
+ * allow-list. The registry oracle and corpus helpers live in sibling support
+ * modules so this test exercises both routing implementations.
+ */
 import {expect, it} from 'bun:test';
 import {OpenAPIRouter, type Operation} from 'openapi-backend';
 import {z} from 'zod';

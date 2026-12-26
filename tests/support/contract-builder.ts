@@ -1,4 +1,9 @@
-/** @file Build small registry fixtures without reading the pinned artefact. */
+/** @file Build compact synthetic registry inputs for focused tests.
+ *
+ * Exports operation, path, manifest, and registry fixture helpers without
+ * loading the pinned artefact. Registry and diagnostics tests use these
+ * fixtures to isolate validation and query behaviour.
+ */
 import type {CapabilityManifestEntry} from '../../src/openapi/capabilities.ts';
 import {buildOperationRegistry} from '../../src/openapi/operation-registry.ts';
 import {scriptableRuntime} from '../../src/openapi/v1-capability-manifest.ts';

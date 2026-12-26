@@ -1,4 +1,9 @@
-/** @file Stable diagnostics for invalid contracts and capability overlays. */
+/** @file Define stable diagnostics for invalid contracts and overlays.
+ *
+ * Exports the issue union, deterministic sorter, and build error used by the
+ * contract decoder and registry builder. Keeping diagnostics here lets both
+ * siblings report the same codes and ordering without coupling their logic.
+ */
 export type OperationRegistryIssue =
   | {readonly code: 'empty-path-segment' | 'partial-segment-parameter'; readonly template: string}
   | {readonly code: 'path-template-collision'; readonly templates: readonly string[]}

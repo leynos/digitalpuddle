@@ -1,4 +1,10 @@
-/** @file Path parsing, independent precedence oracle and resolution invariants. */
+/** @file Check path parsing against an independent precedence oracle.
+ *
+ * Exercises segment matching, literal-first specificity, method selection,
+ * misses, and deterministic outcomes over generated templates. The oracle and
+ * generators are separate support modules so expected results do not reuse
+ * the production resolver logic.
+ */
 import {afterAll, describe, expect, it} from 'bun:test';
 import fc from 'fast-check';
 import {

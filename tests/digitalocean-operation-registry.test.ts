@@ -1,11 +1,57 @@
-/** @file Exhaustive classification and query agreement on the real pin. */
+/** @file Check complete classification and query agreement on the real pin.
+ *
+ * Exhaustively validates operation counts, manifest reconciliation, default
+ * classifications, and registry lookups against the checked-in contract.
+ * Complements the small synthetic registry tests with evidence over the
+ * finite pinned operation set.
+ */
 import {expect, it} from 'bun:test';
+import {z} from 'zod';
 import {digitalOceanOpenApiPin} from '../src/openapi/artifact.ts';
 import {parseContractDocument} from '../src/openapi/contract-document.ts';
 import {loadDigitalOceanOperationRegistry} from '../src/openapi/digitalocean-operation-registry.ts';
 import {buildOperationRegistry} from '../src/openapi/operation-registry.ts';
 import {readPinnedContract} from '../src/openapi/pinned-contract-file.ts';
 import {v1CapabilityManifest} from '../src/openapi/v1-capability-manifest.ts';
+
+// Enumerate raw Paths Object entries independently of the registry decoder.
+const identitySchema = z.object({operationId: z.string()});
+const rawItem = z.record(z.string(), z.unknown());
+const pathItems = z.object({paths: z.record(z.string(), rawItem)});
+
+function operationIdentities(path: string, item: z.infer<typeof rawItem>) {
+  const identities: string[] = [];
+  for (const [verb, operation] of Object.entries(item)) {
+    if (!/^(get|put|post|delete|options|head|patch|trace)$/.test(verb)) continue;
+    const {operationId} = identitySchema.parse(operation);
+    identities.push([verb.toUpperCase(), path, operationId].join(' '));
+  }
+  return identities;
+}
+
+function pinnedIdentities() {
+  const {paths} = pathItems.parse(readPinnedContract().document);
+  return Object.entries(paths)
+    .filter(([path]) => path.startsWith('/v2/'))
+    .flatMap(([path, item]) => operationIdentities(path, item))
+    .toSorted();
+}
+
+// The plan requires a separate performance bound on a fresh build of the real pin.
+it('builds the real registry within the two-second performance budget', () => {
+  const start = performance.now();
+  // Explicit locations bypass the singleton cache while retaining both default URLs.
+  loadDigitalOceanOperationRegistry({});
+  const durationMs = performance.now() - start;
+  console.info(JSON.stringify({event: 'digitalpuddle.registry.build-timing', durationMs}));
+  expect(durationMs).toBeLessThanOrEqual(2000);
+});
+
+it('matches the exact pinned operation set', () => {
+  const registry = loadDigitalOceanOperationRegistry();
+  const actual = registry.operations.map((op) => [op.method, op.pathTemplate, op.operationId].join(' '));
+  expect(actual.toSorted()).toEqual(pinnedIdentities());
+});
 
 it('classifies every pinned operation once and caches the successful default build', () => {
   const registry = loadDigitalOceanOperationRegistry();

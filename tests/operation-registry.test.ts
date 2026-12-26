@@ -1,4 +1,9 @@
-/** @file Query and resolution scenarios for the contract registry. */
+/** @file Check registry queries, ordering, and concrete resolution.
+ *
+ * Covers ID and method/template lookup, capability lists, and path-item-first
+ * request decisions, including generated permutation and path cases. Synthetic
+ * contract construction is shared with the boundary and path-template tests.
+ */
 import {expect, it} from 'bun:test';
 import fc from 'fast-check';
 import {paths, project, registryFor} from './support/contract-builder.ts';

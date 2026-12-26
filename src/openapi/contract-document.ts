@@ -1,4 +1,11 @@
-/** @file Decode the OpenAPI operation metadata used by the registry. */
+/** @file Decode the OpenAPI operation metadata used by the registry.
+ *
+ * Validates operation paths and methods, reconciles each pinned operation with
+ * the sidecar capability manifest, and returns structured diagnostics on
+ * failure. `parseContractDocument` feeds the transport-independent builder in
+ * `operation-registry.ts`; `operation-registry-issues.ts` supplies the stable
+ * issue types and sorting shared by this decoder and the builder.
+ */
 import {z} from 'zod';
 import type {JsonValue} from './artifact.ts';
 import {createOperationKey, httpMethodSchema, type HttpMethod} from './capabilities.ts';

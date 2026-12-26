@@ -1,4 +1,9 @@
-/** @file Generate related paths with shared depths and distinct skeletons. */
+/** @file Generate related templates and requests for resolver properties.
+ *
+ * Exports fast-check arbitraries for shared-depth paths, distinct skeletons,
+ * methods, and requests. The path-template tests compare production decisions
+ * with the independent oracle in `path-template-oracle.ts`.
+ */
 import fc from 'fast-check';
 
 const method = fc.constantFrom('GET', 'POST', 'DELETE', 'PATCH', 'PUT');
