@@ -445,7 +445,8 @@ Stop and escalate when any of the following occurs:
 - [x] (2026-12-26) `EP-M1` Split `src/openapi/capabilities.ts` into policy and
       data modules.
   This is a refactor, with no behaviour change.
-- [ ] `EP-M2` Path-template domain module, with unit and property tests.
+- [x] (2026-12-26) `EP-M2` Path-template domain module, with unit and property
+      tests.
 - [ ] `EP-M3` Contract-document boundary schema, and the pure registry builder
   and queries.
 - [ ] `EP-M4` Reconcile the v1 manifest with the pin. Retype the unsupported
@@ -779,7 +780,10 @@ Stop and escalate when any of the following occurs:
 EP-M0 verified the record encoding and detected the seeded inversion. No
 production code changed. EP-M1 moved the v1 data and runtime presets into their
 own module. The barrel retains the same exports and all OpenAPI modules now fit
-within 400 lines. EP-M2 through EP-M7 remain open.
+within 400 lines. EP-M2 matched the independent regex oracle over 1,000 seeded
+cases. The throwing stubs failed, and selecting the first candidate shrank to a
+counterexample in 16 steps. Removing trailing slash normalization also failed.
+EP-M3 through EP-M7 remain open.
 
 ## Context and orientation
 
