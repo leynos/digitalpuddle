@@ -7,5 +7,14 @@
     "reason": "minimatch is patched only in 11.0.1, and the newest typedoc (0.28.20) depends on minimatch ^10.2.5 and fails with 'mini.matchOne is not a function' when 11.x is forced by an override. The package reaches the tree only through typedoc, a development-only path that runs the docs:check gate over this repository's own entry points. No pattern is matched at runtime and DigitalPuddle's own source never imports it. Rationale and exposure: docs/dependency-policy-exception-minimatch-globparts.md. Remove this entry once a typedoc release accepts minimatch 11 and the lockfile resolves 11.0.1 or later.",
     "addedAt": "2026-11-07",
     "expiresAt": "2027-01-07"
+  },
+  {
+    "id": "MINIMATCH_ESCAPE_2026_12",
+    "package": "digitalpuddle",
+    "advisory": "GHSA-c859-jr93-m5j4",
+    "introducedBy": "typedoc",
+    "reason": "TypeDoc 0.28.20 requires minimatch ^10.2.5 and calls matchOne, which is absent in patched 11.x. The exception covers development tooling only, including the LemmaScript path when installed. Remove once compatible patched versions resolve on every path. See docs/dependency-policy-exception-minimatch-globparts.md.",
+    "addedAt": "2026-12-26",
+    "expiresAt": "2027-01-07"
   }
 ]
