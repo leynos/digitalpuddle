@@ -1,4 +1,12 @@
-/** @file Build an immutable, transport-independent registry of classified operations. */
+/** @file Build an immutable, transport-independent registry of operations.
+ *
+ * Reconciles parsed OpenAPI operations with capability classifications,
+ * rejects inconsistent or colliding inputs, and provides deterministic
+ * queries by ID, method/template shape, capability, and concrete request.
+ * `buildOperationRegistry` is the main entry point. The decoder supplies
+ * validated operations, while the manifest module supplies classifications;
+ * this module owns registry invariants and path resolution.
+ */
 import {
   capabilityValues,
   createOperationKey,

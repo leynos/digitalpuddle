@@ -1,4 +1,11 @@
-/** @file Verify the pinned contract bytes before decoding any operation data. */
+/** @file Verify and read the pinned OpenAPI contract from disk.
+ *
+ * Validates the artefact provenance and bytes before returning decoded JSON,
+ * with explicit location overrides for tests and alternate callers. The
+ * DigitalOcean registry composition uses this file boundary before passing
+ * data to `contract-document.ts`; parsing and manifest reconciliation remain
+ * separate responsibilities.
+ */
 import {readFileSync} from 'node:fs';
 import {
   assertDigitalOceanOpenApiProvenanceMatchesArtifact,

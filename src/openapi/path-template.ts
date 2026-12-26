@@ -1,4 +1,10 @@
-/** @file Pure path-template parsing and path-item selection. */
+/** @file Parse and resolve OpenAPI path templates.
+ *
+ * Exports template parsing, segment matching, specificity comparison, and
+ * path-item-first request resolution. Literal segments take precedence over
+ * parameters at the first differing position. The operation registry uses
+ * these pure functions to select a path before checking its method.
+ */
 export interface PathSegment {
   readonly isParameter: boolean;
   readonly literal: string; // '' for parameters

@@ -1,4 +1,11 @@
-/** @file Compose the pinned file adapter with the registry and cache successful default loads. */
+/** @file Compose the pinned file adapter with the registry.
+ *
+ * Exports the DigitalOcean registry loader. The default load verifies and
+ * parses the checked-in pin, builds the registry from the v1 manifest, then
+ * caches a successful result. Callers may provide alternate contract
+ * locations for isolated loading; validation and query behaviour remain in
+ * the sibling decoder and registry modules.
+ */
 import {parseContractDocument} from './contract-document.ts';
 import {buildOperationRegistry, type OperationRegistry} from './operation-registry.ts';
 import {OperationRegistryBuildError} from './operation-registry-issues.ts';

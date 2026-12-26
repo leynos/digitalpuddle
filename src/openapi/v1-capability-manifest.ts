@@ -1,4 +1,11 @@
-/** @file Validate the v1 release manifest before adapters publish its projections. */
+/** @file Define the hand-authored v1 operation classifications.
+ *
+ * Exports validated manifest rows and the default runtime metadata used when
+ * building the DigitalOcean operation registry. Rows are keyed to the pinned
+ * operation ID, method, and path. The registry builder applies these explicit
+ * classifications and supplies the documented unsupported default for other
+ * pinned `/v2` operations.
+ */
 import {
   validateCapabilityManifest,
   type CapabilityManifestEntry,
