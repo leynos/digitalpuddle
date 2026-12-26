@@ -39,3 +39,14 @@ export type {
   CapabilityMatrixRow,
   UnsupportedOperationLookup
 } from './projections.ts';
+export {contractDocumentSchema, parseContractDocument, type ContractDocument} from './contract-document.ts';
+export {
+  buildOperationRegistry,
+  type OperationClassification,
+  type OperationRegistry,
+  type OperationRegistryBuildResult,
+  type PinnedContractIdentity,
+  type RegisteredOperation,
+  type RequestResolution
+} from './operation-registry.ts';
+export {OperationRegistryBuildError, type OperationRegistryIssue} from './operation-registry-issues.ts';
