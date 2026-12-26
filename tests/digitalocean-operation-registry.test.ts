@@ -5,11 +5,12 @@
  * Complements the small synthetic registry tests with evidence over the
  * finite pinned operation set.
  */
-import {expect, it} from 'bun:test';
+import {expect, it, spyOn} from 'bun:test';
+import fs from 'node:fs';
 import {z} from 'zod';
 import {digitalOceanOpenApiPin} from '../src/openapi/artifact.ts';
 import {parseContractDocument} from '../src/openapi/contract-document.ts';
-import {loadDigitalOceanOperationRegistry} from '../src/openapi/digitalocean-operation-registry.ts';
+import {createDigitalOceanOperationRegistryLoader} from '../src/openapi/digitalocean-operation-registry.ts';
 import {buildOperationRegistry} from '../src/openapi/operation-registry.ts';
 import {readPinnedContract} from '../src/openapi/pinned-contract-file.ts';
 import {v1CapabilityManifest} from '../src/openapi/v1-capability-manifest.ts';
@@ -39,23 +40,25 @@ function pinnedIdentities() {
 
 // The plan requires a separate performance bound on a fresh build of the real pin.
 it('builds the real registry within the two-second performance budget', () => {
+  const load = createDigitalOceanOperationRegistryLoader();
   const start = performance.now();
-  // Explicit locations bypass the singleton cache while retaining both default URLs.
-  loadDigitalOceanOperationRegistry({});
+  load();
   const durationMs = performance.now() - start;
   console.info(JSON.stringify({event: 'digitalpuddle.registry.build-timing', durationMs}));
   expect(durationMs).toBeLessThanOrEqual(2000);
 });
 
 it('matches the exact pinned operation set', () => {
-  const registry = loadDigitalOceanOperationRegistry();
+  const load = createDigitalOceanOperationRegistryLoader();
+  const registry = load();
   const actual = registry.operations.map((op) => [op.method, op.pathTemplate, op.operationId].join(' '));
   expect(actual.toSorted()).toEqual(pinnedIdentities());
 });
 
 it('classifies every pinned operation once and caches the successful default build', () => {
-  const registry = loadDigitalOceanOperationRegistry();
-  expect(loadDigitalOceanOperationRegistry()).toBe(registry);
+  const load = createDigitalOceanOperationRegistryLoader();
+  const registry = load();
+  expect(load()).toBe(registry);
   expect(registry.identity.upstreamCommit).toBe(digitalOceanOpenApiPin);
   expect(registry.operations).toHaveLength(620);
   expect(registry.excludedOperations).toHaveLength(15);
@@ -128,4 +131,27 @@ it('rejects a stale SSH-key manifest operation', () => {
     operationId: 'sshKeys.list',
     operationKey: 'GET /v2/ssh_keys'
   });
+});
+
+it('keeps queries independent of logging and file reads after construction', () => {
+  const built: number[] = [];
+  const load = createDigitalOceanOperationRegistryLoader({
+    onBuild: (registry) => built.push(registry.operations.length)
+  });
+  const registry = load();
+  expect(load()).toBe(registry);
+  expect(built).toEqual([620]);
+  const reads = spyOn(fs, 'readFileSync');
+  const logs = (['info', 'log', 'error', 'warn', 'debug'] as const).map((level) => spyOn(console, level));
+  try {
+    registry.findByOperationId('account_get');
+    registry.findByMethodAndTemplate('GET', '/v2/account');
+    registry.listByCapability('scriptable');
+    registry.resolveRequest('GET', '/v2/account');
+    expect(reads).not.toHaveBeenCalled();
+    for (const log of logs) expect(log).not.toHaveBeenCalled();
+  } finally {
+    reads.mockRestore();
+    for (const log of logs) log.mockRestore();
+  }
 });

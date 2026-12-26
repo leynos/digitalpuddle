@@ -468,6 +468,13 @@ Stop and escalate when any of the following occurs:
 
 ## Surprises & discoveries
 
+- Review moved memoization into a caller-owned loader factory. The default
+  composition retains the planned per-process cache and structured event. The
+  manifest validates silently. Both startup snapshots lose only the import-time
+  manifest event. A query-boundary test observes file reads and console calls,
+  and a retry test repairs a failed pin before loading again. The maintained
+  proof header documents the generated-code boundary.
+
 - The hosted assessment found that query agreement alone could miss an
   omitted identity paired with an extra row. A separate enumeration now
   compares sorted method, template, and operation ID triples with the raw pin,
@@ -1218,7 +1225,11 @@ Requests are never malformed: any string is accepted.
   2. **Seeded mutation.** In place on the branch, invert the
      literal-beats-parameter test in `compareSpecificity` and run `lsc regen`
      and `make prove`. Verification must fail on `L-precedence-spec`'s
-     `ensures`, and on `INV-concrete-first`. Then restore with
+     `ensures`. Check `INV-concrete-first` on the same inversion at runtime
+     and propagate the inversion through the comparator contract in an
+     isolated Dafny copy as described in the mutation transcripts. This
+     separates the two obligations across Dafny's modular call boundary.
+     Then restore with
      `git checkout -- src/openapi/path-template.ts proofs/`, and require
      `git diff --exit-code`.
   3. **Second seeded mutation.** Make `resolveSegments` return `NotFound` when
@@ -2058,6 +2069,40 @@ path-template.dfy(51,8): Error: a postcondition could not be proved on this retu
 path-template.dfy(51,8): Error: a postcondition could not be proved on this return path
 35 |   ensures ((res == 1) <==> morePrecise(b, a))
 Dafny program verifier finished with 21 verified, 2 errors
+```
+
+#### Propagate the comparator inversion to the caller
+
+A single implementation mutation does not invalidate a caller's proof in Dafny.
+It checks callers against the stated contract, even when the callee fails
+verification. The original expectation of two failures from one verifier
+invocation therefore needed two complementary checks.
+
+First, run `selectMostSpecific` in Bun on the parsed templates
+`['/v2/projects/{project_id}', '/v2/projects/default']`. The two TypeScript
+copies differ only in the comparator's first-difference branch, changing
+`if (a[i]!.isParameter) return 1;` to `if (!a[i]!.isParameter) return 1;`. The
+caller and expected index are identical.
+
+```text
+original selected 1 /v2/projects/default
+inverted selected 0 /v2/projects/{project_id}
+INV-concrete-first failed: expected index 1
+```
+
+Second, copy the complete maintained proof to `dp120-propagate-all.dfy`. Invert
+the generated comparator branch as above. In this disposable copy only, also
+reverse the first-difference condition in `Leads` from
+`!a[k].isParameter && b[k].isParameter` to
+`a[k].isParameter && !b[k].isParameter`. This lets the comparator verify
+against its mutated specification. The selection loop, `allLiteral`, and
+concrete-first postcondition remain unchanged. The latter fails alone.
+
+```text
+dafny verify dp120-propagate-all.dfy
+dp120-propagate-all.dfy(96,2): Error: a postcondition could not be proved on this return path
+72 |   ensures forall k: nat :: ((k < |candidates|) ==> allLiteral(candidates[k]) ==> (res == k))
+Dafny program verifier finished with 21 verified, 1 error
 ```
 
 #### Prefer the less specific candidate

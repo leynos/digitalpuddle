@@ -1,10 +1,9 @@
 /** @file Decode the OpenAPI operation metadata used by the registry.
  *
- * Validates operation paths and methods, reconciles each pinned operation with
- * the sidecar capability manifest, and returns structured diagnostics on
- * failure. `parseContractDocument` feeds the transport-independent builder in
- * `operation-registry.ts`; `operation-registry-issues.ts` supplies the stable
- * issue types and sorting shared by this decoder and the builder.
+ * Validates the contract schema and collects path items, operation metadata,
+ * exclusions, and collision diagnostics. The registry builder consumes these
+ * results and reconciles them with the sidecar manifest. The decoder and
+ * builder share issue types from `operation-registry-issues.ts`.
  */
 import {z} from 'zod';
 import type {JsonValue} from './artifact.ts';

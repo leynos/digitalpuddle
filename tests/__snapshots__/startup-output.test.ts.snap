@@ -1,15 +1,13 @@
 // Bun Snapshot v1, https://bun.sh/docs/test/snapshots
 
 exports[`startup output prints DigitalPuddle route guidance for the built CommonJS CLI 1`] = `
-"{"event":"digitalpuddle.manifest.validated","entryCount":25}
-DigitalPuddle simulation server started at http://localhost:<PORT>
+"DigitalPuddle simulation server started at http://localhost:<PORT>
 Inspect http://localhost:<PORT>/_digitalpuddle/capabilities for the supported DigitalOcean operations.
 "
 `;
 
 exports[`startup output prints DigitalPuddle route guidance for the TypeScript example 1`] = `
-"{"event":"digitalpuddle.manifest.validated","entryCount":25}
-DigitalPuddle baseline server started at http://localhost:<PORT>
+"DigitalPuddle baseline server started at http://localhost:<PORT>
 Inspect http://localhost:<PORT>/_digitalpuddle/capabilities for the supported DigitalOcean operations.
 "
 `;
