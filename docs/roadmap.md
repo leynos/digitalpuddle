@@ -186,22 +186,21 @@ The outcome reduces risk in the cluster handlers.
 
 ### 2.3. Provision DOKS through the worker
 
-This step answers whether engine-backed routes can create a k3d-backed cluster
-without leaking side effects into handlers. The outcome is the first usable
-cloud simulation path.
+This step covers creating a local cluster with kind or k3d without leaking side
+effects into handlers. The outcome is the first usable cloud simulation path.
 
-- [ ] 2.3.1. Define the Kubernetes engine interface and k3d adapter contract.
+- [x] 2.3.1. Define the Kubernetes engine interface and k3d adapter contract.
   - Requires 1.4.3 and 2.2.3.
   - See `digitalpuddle-technical-design.md` §§6.3, 7.6, and 12.1.
   - Success: the worker can call the adapter through a narrow typed interface
     and surface adapter failures into actions.
-- [ ] 2.3.2. Implement Kubernetes options, cluster list, cluster create, cluster
+- [x] 2.3.2. Implement Kubernetes options, cluster list, cluster create, cluster
       get, cluster delete, and kubeconfig routes.
   - Requires 2.3.1.
   - See `digitalpuddle-technical-design.md` §§8.2, 10.1, 10.3, and 12.1.
   - Success: create returns before provisioning completes, polling reflects
     worker progress, and kubeconfig is available only after the cluster runs.
-- [ ] 2.3.3. Add cluster lifecycle tests for provisioning, running, deleting,
+- [x] 2.3.3. Add cluster lifecycle tests for provisioning, running, deleting,
       error, and tombstoned states.
   - Requires 2.3.2.
   - See `digitalpuddle-technical-design.md` §§10.3, 17.1, and 17.2.
