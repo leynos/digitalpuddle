@@ -96,7 +96,7 @@ reporting.
   - See `digitalpuddle-technical-design.md` §§7.1, 8.1, 8.2, and 13.
   - Success: every `/v2` operation in the pin is classified and can be queried
     by method, path, operation ID, and capability class.
-- [ ] 1.3.3. Generate the initial capability matrix from the registry.
+- [x] 1.3.3. Generate the initial capability matrix from the registry.
   - Requires 1.3.2.
   - See `digitalpuddle-technical-design.md` §§7.1, 8.2, and 13.
   - Success: the matrix is machine-readable, checked in or reproducibly
