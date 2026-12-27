@@ -241,3 +241,28 @@ user scope, file logging and an isolated kubeconfig. It needs kind 0.32, cgroup
 v2 and a working rootless Podman network. The alternative `k3d` adapter uses
 the Docker engine. The API models pool metadata separately from the single
 local control-plane node.
+
+## Local lifecycle harness
+
+From the checkout root, set a unique lower-case project name and unused ports
+for each concurrent run. Use a trusted Docker host only. The k3d worker has
+access to its Docker socket. The simulator binds to host loopback. MinIO uses
+disposable local defaults and a project-specific volume.
+
+```sh
+export COMPOSE_PROJECT_NAME=dpdemo DP_PORT=18293 DP_S3_PORT=19000
+docker compose up -d --wait
+curl -fsS http://127.0.0.1:18293/_digitalpuddle/health
+docker compose down --volumes
+```
+
+The Go module in `harness` exposes the same lifecycle through `Run`. Register
+`Down` before calling `Up`, use a bounded context for `Ready`, load a JSON
+`Scenario`, then call `Tick` or `Drain` while the provider polls. Pass
+`Endpoint()` to the provider and keep `Kubeconfig` bytes private. Destroy
+resources, drain, then call `AssertJournal` and `AssertClean` before teardown.
+Run the helper tests with `(cd harness && go test ./...)`.
+
+On rootless Podman, run `DRIVER=kind bun src/server.ts` directly on the host
+with a delegated systemd user session. The listening event reports the port. Use
+`docker compose up -d minio` separately if object storage is required.
