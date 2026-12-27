@@ -308,13 +308,13 @@ This step answers whether k3d and MinIO can be managed as local engine-room
 components without making DigitalPuddle a hosted service. The outcome informs
 the Terratest helper API.
 
-- [x] 4.1.1. Add the compose stack for DigitalPuddle, k3d prerequisites, and
+- [ ] 4.1.1. Add the compose stack for DigitalPuddle, k3d prerequisites, and
       MinIO.
   - Requires 2.3.1 and 3.3.1.
   - See `digitalpuddle-technical-design.md` §§12.1, 12.2, 15, and 17.3.
   - Success: `docker compose up -d --wait` starts a local stack with no real
     DigitalOcean credentials.
-- [x] 4.1.2. Implement run-scoped naming and cleanup for k3d clusters and MinIO
+- [ ] 4.1.2. Implement run-scoped naming and cleanup for k3d clusters and MinIO
       state.
   - Requires 4.1.1.
   - See `digitalpuddle-technical-design.md` §§12.1, 12.2, and 17.3.
@@ -349,7 +349,7 @@ The outcome becomes a hard release gate for future slices.
   - Requires 3.2.2 and 3.3.2.
   - See `digitalpuddle-technical-design.md` §§6.4, 14.2, and 17.5.
   - Success: any ambient time, randomness, or unordered output fails the gate.
-- [x] 4.3.2. Add a representative Nile Valley or Terraform DOKS end-to-end test.
+- [ ] 4.3.2. Add a representative Nile Valley or Terraform DOKS end-to-end test.
   - Requires 4.2.1 and 4.3.1.
   - See `digitalpuddle-technical-design.md` §§8.3, 17.4, and 18.
   - Success: the test creates a cluster, fetches kubeconfig, runs a Kubernetes
