@@ -8,7 +8,8 @@ const duration = z
   .string()
   .regex(/^\d{1,7}(ms|s|m)$/)
   .transform((value) => {
-    const scale = value.endsWith('m') ? 60_000 : 1000; if(value.endsWith('ms'))return Number(value.slice(0,-2));
+    const scale = value.endsWith('m') ? 60_000 : 1000;
+    if (value.endsWith('ms')) return Number(value.slice(0, -2));
     return Number(value.replace(/[a-z]+$/, '')) * scale;
   });
 const positive = z.int().positive();
@@ -46,7 +47,8 @@ export async function loadScenario(file: string): Promise<Scenario> {
 }
 type Rule = z.output<typeof rule>;
 function priority(item: Rule) {
- if(item.match.path)return 2;return item.match.resource?1:0;
+  if (item.match.path) return 2;
+  return item.match.resource ? 1 : 0;
 }
 function matches(item: Rule, call: Call) {
   const {method, path, resource} = item.match;
