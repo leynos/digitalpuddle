@@ -30,6 +30,7 @@ export function publicApi(store: Store, handler: Handler = dispatch) {
       const path = url.pathname;
       record(state, {kind: 'request', correlationId, method, path});
       const call = {
+        method,
         url,
         body,
         correlationId,

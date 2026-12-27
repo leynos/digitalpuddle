@@ -103,6 +103,7 @@ export interface Catalogue {
   }[];
 }
 export interface State {
+  hits: Map<number, number>;
   config: Settings;
   now: number;
   next: number;
@@ -143,6 +144,7 @@ export function jsonLines(entries: readonly Entry[]): string {
 export function initialise(config: Settings): State {
   return {
     config,
+    hits: new Map(),
     now: 0,
     next: config.seed * 1000 + 1,
     requests: 0,

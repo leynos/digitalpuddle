@@ -97,6 +97,7 @@ function createKey(state: State, body: string, keys: Key[]) {
   return Response.json({ssh_key: key}, {status: 201});
 }
 export interface Call {
+  method: string;
   operation: string;
   url: URL;
   body: string;
