@@ -1,4 +1,5 @@
 /** @file Cluster state transitions and DigitalOcean response projections. */
+import {credentials} from './credentials.ts';
 import {decorate, type Scenario} from '../scenarios/policy.ts';
 import {z} from 'zod';
 import {finishAction, startAction} from './actions.ts';
@@ -33,6 +34,7 @@ const pool = z.object({
   tags
 });
 const spec = z.object({
+  surge_upgrade: z.boolean().default(true),
   name: z.string().min(1),
   region: z.string().min(1),
   version: z.string().min(1),
@@ -56,7 +58,7 @@ function project(cluster: Cluster) {
     ipv4: '127.0.0.1',
     maintenance_policy: {start_time: '04:00', day: 'any', duration: '4h0m0s'},
     auto_upgrade: false,
-    surge_upgrade: false,
+    surge_upgrade: cluster.surge,
     ha: false,
     registry_enabled: false,
     node_pools: pools.map((item) => ({...item, nodes: [], labels: {}, taints: []}))
@@ -86,6 +88,7 @@ function create(state: State, body: string) {
     updated: created,
     tags: parsed.data.tags,
     endpoint: '',
+    surge: parsed.data.surge_upgrade,
     phase: 'provisioning'
   };
   state.clusters.set(id, cluster);
@@ -113,9 +116,10 @@ function route(state: State, call: Call, access: Map<string, Access>) {
   const cluster = state.clusters.get(id);
   if (!cluster) return problem(404, 'Cluster not found');
   if (op === 'kubernetes_get_cluster') return Response.json({kubernetes_cluster: project(cluster)});
-  if (op === 'kubernetes_get_kubeconfig') {
+  if (op === 'kubernetes_get_kubeconfig' || op === 'kubernetes_get_credentials') {
     const connection = access.get(id);
     if (!connection || cluster.phase !== 'running') return problem(404, 'Cluster unavailable');
+    if (op === 'kubernetes_get_credentials') return credentials(connection);
     return new Response(connection.kubeconfig, {headers: {'Content-Type': 'application/yaml'}});
   }
   if (op !== 'kubernetes_delete_cluster') return problem(501, 'Unsupported cluster operation');

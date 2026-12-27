@@ -344,12 +344,12 @@ readable and repeatable.
 This step answers whether the simulator is repeatable enough to trust in CI.
 The outcome becomes a hard release gate for future slices.
 
-- [ ] 4.3.1. Add a deterministic replay test that runs the same scenario twice
+- [x] 4.3.1. Add a deterministic replay test that runs the same scenario twice
       and compares byte-identical journals.
   - Requires 3.2.2 and 3.3.2.
   - See `digitalpuddle-technical-design.md` §§6.4, 14.2, and 17.5.
   - Success: any ambient time, randomness, or unordered output fails the gate.
-- [ ] 4.3.2. Add a representative Nile Valley or Terraform DOKS end-to-end test.
+- [x] 4.3.2. Add a representative Nile Valley or Terraform DOKS end-to-end test.
   - Requires 4.2.1 and 4.3.1.
   - See `digitalpuddle-technical-design.md` §§8.3, 17.4, and 18.
   - Success: the test creates a cluster, fetches kubeconfig, runs a Kubernetes

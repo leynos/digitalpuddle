@@ -15,6 +15,7 @@ export interface Cluster {
   version: string;
   tags: string[];
   phase: Phase;
+  surge: boolean;
   endpoint: string;
   created: string;
   updated: string;

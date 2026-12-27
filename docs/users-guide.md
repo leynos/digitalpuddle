@@ -266,3 +266,23 @@ Run the helper tests with `(cd harness && go test ./...)`.
 On rootless Podman, run `DRIVER=kind bun src/server.ts` directly on the host
 with a delegated systemd user session. The listening event reports the port. Use
 `docker compose up -d minio` separately if object storage is required.
+
+## Replay a Nile Valley module
+
+Run `bun install --frozen-lockfile` in this checkout. With OpenTofu, Bash, curl
+and jq installed, pass a trusted Nile Valley module directory.
+
+```sh
+bash scripts/doks-acceptance.sh ../nile-valley/infra/modules/doks
+```
+
+The default fixture supplies synthetic credentials. The real provider must
+apply the module, return a kubeconfig matching its endpoint, produce an empty
+second plan, and destroy the cluster. The test checks the worker journal and
+leak report. Only the temporary copy relaxes destruction protection. The
+provider download needs network access. No cloud account is required.
+
+Set `DRIVER=kind` for an additional live Kubernetes Ready node assertion using
+kubectl, kind and rootless Podman. This mode needs working cgroup delegation
+and container storage. A successful fixture run does not verify those host
+prerequisites. The optional `DRIVER=k3d` uses the host's k3d installation.
