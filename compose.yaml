@@ -1,0 +1,34 @@
+services:
+  simulator:
+    build:
+      context: .
+      dockerfile: Containerfile
+    network_mode: host
+    environment:
+      DRIVER: k3d
+      RUN_ID: ${COMPOSE_PROJECT_NAME:-digitalpuddle}
+      PORT: ${DP_PORT:-18293}
+    volumes:
+      - ${DP_SOCKET:-/var/run/docker.sock}:/var/run/docker.sock
+    stop_grace_period: 6m
+    healthcheck:
+      test: ["CMD", "bun", "-e", "fetch('http://127.0.0.1:'+process.env.PORT+'/_digitalpuddle/health').then(r=>process.exit(r.ok?0:1))"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+  minio:
+    image: docker.io/bitnamilegacy/minio@sha256:451fe6858cb770cc9d0e77ba811ce287420f781c7c1b806a386f6896471a349c
+    environment:
+      MINIO_ROOT_USER: local-only
+      MINIO_ROOT_PASSWORD: disposable-only
+    ports:
+      - "127.0.0.1:${DP_S3_PORT:-19000}:9000"
+    volumes:
+      - objects:/bitnami/minio/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+volumes:
+  objects: {}

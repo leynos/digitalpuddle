@@ -308,13 +308,13 @@ This step answers whether k3d and MinIO can be managed as local engine-room
 components without making DigitalPuddle a hosted service. The outcome informs
 the Terratest helper API.
 
-- [ ] 4.1.1. Add the compose stack for DigitalPuddle, k3d prerequisites, and
+- [x] 4.1.1. Add the compose stack for DigitalPuddle, k3d prerequisites, and
       MinIO.
   - Requires 2.3.1 and 3.3.1.
   - See `digitalpuddle-technical-design.md` §§12.1, 12.2, 15, and 17.3.
   - Success: `docker compose up -d --wait` starts a local stack with no real
     DigitalOcean credentials.
-- [ ] 4.1.2. Implement run-scoped naming and cleanup for k3d clusters and MinIO
+- [x] 4.1.2. Implement run-scoped naming and cleanup for k3d clusters and MinIO
       state.
   - Requires 4.1.1.
   - See `digitalpuddle-technical-design.md` §§12.1, 12.2, and 17.3.
@@ -327,7 +327,7 @@ This step answers whether Nile Valley can depend on a stable helper surface
 instead of hand-rolling admin API calls. The outcome makes the end-to-end test
 readable and repeatable.
 
-- [ ] 4.2.1. Add a Go helper module for compose up/down, readiness, scenario
+- [x] 4.2.1. Add a Go helper module for compose up/down, readiness, scenario
       loading, clock advancement, journal assertions, and leak assertions.
   - Requires 3.3.2 and 4.1.1.
   - See `digitalpuddle-technical-design.md` §§18 and 17.4.
