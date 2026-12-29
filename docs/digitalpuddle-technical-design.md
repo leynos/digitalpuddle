@@ -226,9 +226,11 @@ the same state transitions and byte-identical request journal. That means:
 
 ### 6.5 Unsupported behaviour must be explicit
 
-Any unimplemented public route under `/v2` returns a DigitalOcean-shaped
-`501 Not Implemented` response. DigitalPuddle must never invent a happy-path
-success for a route it does not model.
+An unimplemented operation in the pinned `/v2` contract returns a
+DigitalOcean-shaped `501 Not Implemented` response. A path absent from that
+contract is unknown and returns `404 Not Found`. DigitalPuddle must never
+invent a happy-path success for an operation it does not model. ADR 0009
+records how the registry distinguishes these cases.
 
 ### 6.6 The journal is not incidental logging
 
@@ -242,9 +244,12 @@ DigitalPuddle runtime consists of seven major components.
 
 ### 7.1 OpenAPI operation registry
 
-DigitalPuddle pins a specific commit of the DigitalOcean public OpenAPI
-specification and builds an internal registry of operations. Each operation is
-classified as:
+DigitalPuddle validates the sidecar capability manifest against the pinned
+DigitalOcean OpenAPI operations. Manifest rows must match a pinned operation
+ID, method, and path template exactly. Every unlisted `/v2` operation receives
+an `unsupported` classification by default. Operations outside `/v2` are
+reported separately. The pinned artefact remains unchanged. ADR 0009 records
+the classification and resolution decisions. Each operation is classified as:
 
 - `scriptable`: deterministic state reads, state writes, validation, action
   creation, scheduler work, or worker transitions without an engine adapter
@@ -255,14 +260,13 @@ classified as:
 - `unsupported`: intentionally unavailable in this release and mapped to an
   explicit `501` response for matched `/v2` operations
 
-The registry is also the source for a generated capability matrix. That matrix
-is part of the implementation contract and should be exposed via the private
-admin API. ADR 0007 defines the release capability policy and requires the
-runtime lookup, generated documentation metadata, and admin matrix to derive
-from one validated classification source. Until the pinned OpenAPI artefact
-lands, the v1 seed manifest is the source of truth; after the pin lands, the
-same data may decorate operation objects with a DigitalPuddle-owned extension
-such as `x-digitalpuddle-capability`.
+The manifest supplies the generated capability matrix. That matrix is part of
+the implementation contract and should be exposed via the private admin API.
+ADR 0007 defines the release capability policy and requires the runtime lookup,
+generated documentation metadata, and admin matrix to derive from one validated
+classification source. The registry also supports lookup by operation ID, by
+method and path-template shape, listing by capability, and concrete request
+resolution.
 
 ### 7.2 State store
 
@@ -332,43 +336,43 @@ DigitalOcean surface. The recommended v1 public matrix is:
 
 Table 1: Recommended v1 public DigitalOcean endpoints under `/v2`.
 
-| Method | Path                                                | Classification | Notes                                             |
-| ------ | --------------------------------------------------- | -------------- | ------------------------------------------------- |
-| GET    | `/v2/account`                                       | scriptable     | seeded account metadata                           |
-| GET    | `/v2/account/ratelimit`                             | scriptable     | current simulated limits                          |
-| GET    | `/v2/regions`                                       | scriptable     | paginated                                         |
-| GET    | `/v2/sizes`                                         | scriptable     | paginated                                         |
-| GET    | `/v2/images`                                        | scriptable     | paginated                                         |
-| GET    | `/v2/ssh_keys`                                      | scriptable     | paginated                                         |
-| POST   | `/v2/ssh_keys`                                      | scriptable     | validates public key shape                        |
-| GET    | `/v2/ssh_keys/{id}`                                 | scriptable     |                                                   |
-| DELETE | `/v2/ssh_keys/{id}`                                 | scriptable     | tombstoned delete semantics                       |
-| GET    | `/v2/projects`                                      | scriptable     | paginated                                         |
-| POST   | `/v2/projects`                                      | scriptable     |                                                   |
-| GET    | `/v2/projects/{id}`                                 | scriptable     |                                                   |
-| POST   | `/v2/projects/{id}/resources`                       | scriptable     | attaches existing resources                       |
-| GET    | `/v2/projects/{id}/resources`                       | scriptable     |                                                   |
-| GET    | `/v2/actions/{id}`                                  | scriptable     | action polling                                    |
-| GET    | `/v2/kubernetes/options`                            | stubbed        | static supported versions/options                 |
-| GET    | `/v2/kubernetes/clusters`                           | scriptable     | paginated                                         |
-| POST   | `/v2/kubernetes/clusters`                           | engine-backed  | provisions k3d-backed cluster                     |
-| GET    | `/v2/kubernetes/clusters/{id}`                      | scriptable     | status reflects worker progression                |
-| DELETE | `/v2/kubernetes/clusters/{id}`                      | engine-backed  | tears down k3d cluster                            |
-| GET    | `/v2/kubernetes/clusters/{id}/kubeconfig`           | engine-backed  | returns kubeconfig YAML                           |
-| GET    | `/v2/kubernetes/clusters/{id}/node_pools`           | scriptable     | lists initial pool state created with the cluster |
-| GET    | `/v2/kubernetes/clusters/{id}/node_pools/{pool_id}` | scriptable     | retrieves initial pool state                      |
-| any    | other `/v2/*`                                       | unsupported    | explicit `501`                                    |
+| Method | Path                                                             | Classification | Notes                                             |
+| ------ | ---------------------------------------------------------------- | -------------- | ------------------------------------------------- |
+| GET    | `/v2/account`                                                    | scriptable     | seeded account metadata                           |
+| GET    | `/v2/regions`                                                    | scriptable     | paginated                                         |
+| GET    | `/v2/sizes`                                                      | scriptable     | paginated                                         |
+| GET    | `/v2/images`                                                     | scriptable     | paginated                                         |
+| GET    | `/v2/account/keys`                                               | scriptable     | paginated                                         |
+| POST   | `/v2/account/keys`                                               | scriptable     | validates public key shape                        |
+| GET    | `/v2/account/keys/{ssh_key_identifier}`                          | scriptable     |                                                   |
+| DELETE | `/v2/account/keys/{ssh_key_identifier}`                          | scriptable     | tombstoned delete semantics                       |
+| GET    | `/v2/projects`                                                   | scriptable     | paginated                                         |
+| POST   | `/v2/projects`                                                   | scriptable     |                                                   |
+| GET    | `/v2/projects/{project_id}`                                      | scriptable     |                                                   |
+| POST   | `/v2/projects/{project_id}/resources`                            | scriptable     | attaches existing resources                       |
+| GET    | `/v2/projects/{project_id}/resources`                            | scriptable     |                                                   |
+| GET    | `/v2/actions/{action_id}`                                        | scriptable     | action polling                                    |
+| GET    | `/v2/kubernetes/options`                                         | stubbed        | static supported versions/options                 |
+| GET    | `/v2/kubernetes/clusters`                                        | scriptable     | paginated                                         |
+| POST   | `/v2/kubernetes/clusters`                                        | engine-backed  | provisions k3d-backed cluster                     |
+| GET    | `/v2/kubernetes/clusters/{cluster_id}`                           | scriptable     | status reflects worker progression                |
+| DELETE | `/v2/kubernetes/clusters/{cluster_id}`                           | engine-backed  | tears down k3d cluster                            |
+| GET    | `/v2/kubernetes/clusters/{cluster_id}/kubeconfig`                | engine-backed  | returns kubeconfig YAML                           |
+| GET    | `/v2/kubernetes/clusters/{cluster_id}/node_pools`                | scriptable     | lists initial pool state created with the cluster |
+| GET    | `/v2/kubernetes/clusters/{cluster_id}/node_pools/{node_pool_id}` | scriptable     | retrieves initial pool state                      |
+| any    | other pinned `/v2` operations                                    | unsupported    | explicit `501`                                    |
 
 This is deliberately narrower than the full action plan. It reflects the
 assessment that the first release should optimize for Nile Valley’s DOKS path
 rather than promise broad DigitalOcean emulation on day one.
 
-The classifications in Table 1 are not merely explanatory. They are the seed
-for the machine-readable policy manifest until the pinned DigitalOcean OpenAPI
-operation registry is available. Each manifest entry records the method, path
-template, operation ID, capability, release stage, product area, and runtime
-support metadata needed to build generated documentation, private admin
-payloads, and unsupported response lookup data.
+The classifications in Table 1 summarize the machine-readable sidecar policy.
+Each manifest entry records the method, path template, operation ID,
+capability, release stage, product area, and runtime support metadata. The
+admin projection builds metadata from this validated source. When request
+dispatch is wired to the registry, matched unsupported operations produce `501`
+responses. `doctl account ratelimit` reads the `ratelimit-*` headers returned by
+`GET /v2/account`; there is no separate rate-limit route.
 
 ### 8.3 Compatibility expectations
 
@@ -383,10 +387,15 @@ doctl compatibility and CI coverage.
 
 ### 8.4 Response contract details
 
-All public responses must preserve DigitalOcean’s pagination and error-envelope
-conventions. Even empty list responses should emit the expected envelope
-structure. Rate-limit headers should appear on every response, not only on
-`429`.
+All public responses preserve DigitalOcean pagination and error-envelope
+conventions. Empty list responses emit the expected envelope structure. Every
+response carries `ratelimit-limit`, `ratelimit-remaining`, and
+`ratelimit-reset`, including responses that are not rate limited.
+`ratelimit-remaining` reflects both the hourly limit and the per-minute burst
+window. `ratelimit-reset` is the Unix epoch second for the reset derived from
+the virtual clock. A burst-limited `429` also carries `retry-after`, matching
+the live API. `doctl account ratelimit` obtains the simulated limits through
+these headers on `GET /v2/account`.
 
 ## 9. State model
 
@@ -705,8 +714,13 @@ src/
   openapi/
     index.ts
     capabilities.ts
-    registry.ts
-    operations.ts
+    digitalocean-operation-registry.ts
+    operation-registry.ts
+    operation-registry-issues.ts
+    contract-document.ts
+    path-template.ts
+    pinned-contract-file.ts
+    v1-capability-manifest.ts
     digitalocean.openapi.json
   store/
     index.ts
@@ -748,6 +762,9 @@ src/
   cli/
     index.ts
     commands/
+proofs/
+  src/openapi/path-template.dfy
+  src/openapi/path-template.dfy.gen
 terratest-helpers/
 examples/
 testenv/

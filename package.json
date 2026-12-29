@@ -85,6 +85,8 @@
     "ai-deslop": "0.4.8",
     "bun-types": "^1.4.3",
     "fast-check": "^4.10.2",
+    "lemmascript": "0.6.10",
+    "openapi-backend": "5.18.0",
     "oxlint": "1.82.0",
     "oxlint-tsgolint": "7.0.2004",
     "publint": "^0.3.25",

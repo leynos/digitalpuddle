@@ -19,3 +19,6 @@ dist-ui
 *.swp
 *.swo
 *~
+
+*.dfy.base
+*.dfy.merged

@@ -17,9 +17,9 @@ export {
   requiresEnginePort,
   runtimeBehaviourSchema,
   runtimeBehaviourValues,
-  validateCapabilityManifest,
-  v1CapabilityManifest
+  validateCapabilityManifest
 } from './capabilities.ts';
+export {v1CapabilityManifest} from './v1-capability-manifest.ts';
 export type {
   Capability,
   CapabilityManifestEntry,
@@ -30,12 +30,21 @@ export type {
 export {
   buildCapabilityDocumentationMetadata,
   buildCapabilityMatrix,
-  buildUnsupportedOperationLookup,
   capabilityLegend,
   getKnownCapabilityValues
 } from './projections.ts';
 export type {
   CapabilityDocumentationMetadata,
-  CapabilityMatrixRow,
-  UnsupportedOperationLookup
+  CapabilityMatrixRow
 } from './projections.ts';
+export {contractDocumentSchema, parseContractDocument, type ContractDocument} from './contract-document.ts';
+export {
+  buildOperationRegistry,
+  type OperationClassification,
+  type OperationRegistry,
+  type OperationRegistryBuildResult,
+  type PinnedContractIdentity,
+  type RegisteredOperation,
+  type RequestResolution
+} from './operation-registry.ts';
+export {OperationRegistryBuildError, type OperationRegistryIssue} from './operation-registry-issues.ts';

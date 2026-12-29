@@ -64,8 +64,10 @@ Current Architectural Decision Records cover:
 - the transitional inherited-boundary decision, now discharged by roadmap 1.2.3;
 - the v1 product boundaries for node pools, Spaces, Droplets, and doctl;
 - the release capability policy for `scriptable`, `engine-backed`, `stubbed`,
-  and `unsupported` operations; and
-- lint ownership and the pinned Oxlint plug-ins.
+  and `unsupported` operations;
+- lint ownership and the pinned Oxlint plug-ins; and
+- the operation registry resolution rules in
+  [ADR 0009](adrs/adr-0009-operation-registry-resolution.md).
 
 ## 3. Development workflow
 
@@ -294,38 +296,123 @@ Configure doctl with explicit `--api-url` arguments in tests and examples.
 
 ## 7. Capability policy
 
-ADR 0007 is the normative release capability policy. New or changed
-DigitalOcean public operations must update the machine-readable capability
-source in the same change as the contract, handler, or generated documentation
-metadata that depends on it.
+ADR 0007 defines the capability vocabulary. ADR 0009 defines the pinned
+operation registry, classifications, and concrete path resolution. The sidecar
+manifest is validated against the pinned OpenAPI contract. Every unlisted `/v2`
+operation defaults to `unsupported`; operations outside `/v2` are excluded from
+the capability matrix.
 
-The current implementation keeps the source and projections in:
+The implementation lives in:
 
-- `src/openapi/capabilities.ts` for the capability vocabulary, Zod validation,
-  canonical operation keys, and v1 seed manifest;
-- `src/openapi/projections.ts` for the capability matrix, documentation
-  metadata, and unsupported operation lookup;
-- `src/handlers/unsupported.ts` for pure DigitalOcean-shaped `501` response
-  helpers;
-- `src/admin/capabilities.ts` for the cached private capability payload;
-- `src/admin/routes.ts` for the private `/_digitalpuddle/capabilities` route;
-- `src/extend-api.ts` for Simulacrum route composition.
+- `src/openapi/operation-registry.ts` for contract validation, operation
+  queries, and request resolution;
+- `src/openapi/digitalocean-operation-registry.ts` for the DigitalOcean
+  registry composition;
+- `src/openapi/v1-capability-manifest.ts` for the hand-authored capability
+  classifications;
+- `src/openapi/contract-document.ts` and
+  `src/openapi/pinned-contract-file.ts` for the bundled contract boundary;
+- `src/openapi/path-template.ts` for parsing, matching, and path precedence;
+- `src/openapi/operation-registry-issues.ts` for stable build diagnostics;
+- `src/admin/capabilities.ts` and `src/admin/routes.ts` for the private
+  capability payload; and
+- `proofs/src/openapi/path-template.dfy` for the Dafny proof additions.
 
-Use these rules when changing classifications:
+### Operation registry
 
-- choose exactly one of `scriptable`, `engine-backed`, `stubbed`, or
-  `unsupported` for each known operation;
-- keep classification and projection logic free of Express, Simulacrum request
-  objects, filesystem I/O, and engine adapters;
-- mark `engine-backed` only when public handlers still delegate side effects to
-  worker-owned ports and adapters;
-- mark `stubbed` only for deterministic static or lightweight responses that
-  are intentionally not full control-plane models;
-- provide `501` response metadata for every `unsupported` operation that can be
-  matched under `/v2`;
-- update unit and behavioural tests, including `fast-check` property tests for
-  projection invariants, whenever the manifest shape or classification rules
-  change.
+Keep the manifest in sync with contract, handler, and documentation changes.
+`src/openapi/projections.ts` builds the admin rows from the manifest.
+`src/handlers/unsupported.ts` supplies response helpers. Public HTTP dispatch
+will consume the registry in later roadmap work.
+
+Use `createDigitalOceanOperationRegistryLoader` for a caller-owned cache. Pass
+`locations` to select the contract and provenance files and `onBuild` to
+observe successful construction. A failed build can be retried.
+`loadDigitalOceanOperationRegistry()` supplies the process default and logs the
+successful build. Explicit locations use an independent loader. Manifest
+validation at import time is silent. Queries only read memory.
+
+For explicit failure handling, `tryReadPinnedContract` returns a
+`PinnedContractReadResult`. Inspect `ok` before using `contract` or the
+`PinnedContractLoadError`. Likewise, `tryLoadDigitalOceanOperationRegistry` and
+an isolated loader's `tryLoad()` return a `RegistryLoadResult` with either
+`registry` or an `OperationRegistryBuildError`. Its `issues` describe invalid
+data and its `cause` preserves an adapter failure. The corresponding throwing
+calls are `readPinnedContract`, `loadDigitalOceanOperationRegistry`, and
+calling the isolated loader directly.
+
+The registry exposes `findByOperationId`, `findByMethodAndTemplate`,
+`listByCapability`, and `resolveRequest`. The method/template query compares
+skeletons, so parameter names may differ while the pinned template is returned.
+Concrete resolution strips trailing slashes except at root, matches a non-empty
+segment for each parameter, and chooses the most specific matching path by
+preferring a literal at the first differing segment. It then checks the method
+on that path item. Map an unknown path to 404, a known path with a missing
+method to 405 with a sorted `Allow` header, and a matched unsupported operation
+to 501. See ADR 0009 for the RFC 9110 §9.1 deviation for unknown methods on
+known paths.
+
+When adding or changing a classification, edit the sidecar manifest entry using
+the pinned operation ID, method, and path template. Keep the three fields in
+agreement with the pin. The build rejects a manifest row that does not map to
+exactly one pinned `/v2` operation. Choose one capability, set the release
+stage and product area, and update the focused registry, projection, and
+behaviour tests. Do not add a catch-all operation for unknown paths.
+
+Run `make prove` for the resolver contracts. It regenerates the Dafny input and
+rejects an empty proof manifest, unverified assumptions, external proof stubs,
+a wrong Dafny version, a timeout above 60 seconds, a changed generated proof,
+or a verified count below the recorded floor. The CI proof step must not use
+`continue-on-error`, which is a review blocker.
+
+#### Prerequisites for `make prove`
+
+Install Bun dependencies first. This provides the `lsc` executable from
+LemmaScript 0.6.10:
+
+```bash
+bun install
+```
+
+The proof uses the Dafny 4.11.x .NET tool and Z3 4.12.1. Install the .NET 8 SDK
+on `PATH` using the official installation instructions.[^1] Install Dafny
+globally:
+
+```bash
+dotnet tool install --global dafny --version 4.11.0
+```
+
+Make the .NET global tools directory available on `PATH`. Download the Z3
+4.12.1 Linux archive used by CI, verify its checksum against the CI pin, and
+put its executable on `PATH` as `z3`:
+
+```bash
+work=$(mktemp -d)
+archive=z3-4.12.1-x64-glibc-2.35
+curl --fail --retry 3 -sSL -o "$work/z3.zip" \
+  "https://github.com/Z3Prover/z3/releases/download/z3-4.12.1/$archive.zip"
+echo "c5360fd157b0f861ec8780ba3e51e2197e9486798dc93cd878df69a4b0c2b7c5  $work/z3.zip" | sha256sum --check &&
+  unzip -q "$work/z3.zip" -d "$work" &&
+  install -Dm755 "$work/$archive/bin/z3" "$HOME/.dotnet/tools/z3/bin/z3-4.12.1" &&
+  ln -sf z3-4.12.1 "$HOME/.dotnet/tools/z3/bin/z3"
+export PATH="$HOME/.dotnet/tools/z3/bin:$HOME/.dotnet/tools:$PATH"
+```
+
+Run `make prove` directly. It is not part of `make all`; CI invokes it as a
+separate required step. The parity test uses the development dependency
+`openapi-backend` 5.18.0. The proof annotation tool is the `lemmascript`
+development dependency at 0.6.10.
+
+#### Pin refresh and follow-up
+
+When refreshing the pinned OpenAPI commit, rerun the exhaustive operation count
+and reconciliation tests and the request parity test. Inspect every new
+backplane divergence and update the divergence fixture in a separate reviewed
+commit. Keep the reviewed behaviour explicit in the manifest and tests.
+
+The pinned operation `projects_get_default` is currently classified
+`unsupported`. Roadmap task 2.2.2 should follow up on its concrete
+`GET /v2/projects/default` behaviour when project routes are implemented.
 
 ## 8. DigitalOcean OpenAPI artefact refresh
 
@@ -377,3 +464,5 @@ New DigitalPuddle code should follow these rules:
 
 See [ADR 0005](adrs/adr-0005-transitional-simulacat-boundaries.md) and its
 2026-12-01 amendment for the decision history.
+
+[^1]: [Install .NET](https://learn.microsoft.com/dotnet/core/install/).

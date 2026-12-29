@@ -10,11 +10,12 @@ import {
   isSupportedCapability,
   requiresEnginePort,
   validateCapabilityManifest,
-  v1CapabilityManifest,
   type CapabilityManifestEntry,
   type CapabilityManifestEntryInput,
   type HttpMethod
 } from '../src/openapi/capabilities.ts';
+import {v1CapabilityManifest} from '../src/openapi/v1-capability-manifest.ts';
+import {propertyTestSeed} from './support/property-test-seed.ts';
 
 const entryByOperationId = (operationId: string): CapabilityManifestEntry => {
   const entry = v1CapabilityManifest.find((candidate) => candidate.operationId === operationId);
@@ -69,7 +70,8 @@ describe('capability policy vocabulary', () => {
       fc.property(fc.string(), (candidate) => {
         const parsed = capabilitySchema.safeParse(candidate);
         expect(parsed.success).toBe(capabilityValues.some((capability) => capability === candidate));
-      })
+      }),
+      {seed: propertyTestSeed}
     );
   });
 });
@@ -92,28 +94,28 @@ describe('v1 capability manifest', () => {
   });
 
   it('classifies the section 8.2 DOKS operations as planned', () => {
-    expect(entryByOperationId('account.get').capability).toBe('scriptable');
-    expect(entryByOperationId('kubernetes.getOptions').capability).toBe('stubbed');
-    expect(entryByOperationId('kubernetes.createCluster').capability).toBe('engine-backed');
-    expect(entryByOperationId('kubernetes.deleteCluster').capability).toBe('engine-backed');
-    expect(entryByOperationId('kubernetes.getKubeconfig').capability).toBe('engine-backed');
-    expect(entryByOperationId('kubernetes.listNodePools').capability).toBe('scriptable');
+    expect(entryByOperationId('account_get').capability).toBe('scriptable');
+    expect(entryByOperationId('kubernetes_list_options').capability).toBe('stubbed');
+    expect(entryByOperationId('kubernetes_create_cluster').capability).toBe('engine-backed');
+    expect(entryByOperationId('kubernetes_delete_cluster').capability).toBe('engine-backed');
+    expect(entryByOperationId('kubernetes_get_kubeconfig').capability).toBe('engine-backed');
+    expect(entryByOperationId('kubernetes_list_nodePools').capability).toBe('scriptable');
   });
 
   it('keeps ADR 0006 follow-on product areas unsupported', () => {
-    expect(entryByOperationId('kubernetes.updateNodePool')).toEqual(
+    expect(entryByOperationId('kubernetes_update_nodePool')).toEqual(
       expect.objectContaining({
         capability: 'unsupported',
         followOnPhase: 'node-pool scale operations'
       })
     );
-    expect(entryByOperationId('droplets.list')).toEqual(
+    expect(entryByOperationId('droplets_list')).toEqual(
       expect.objectContaining({
         capability: 'unsupported',
         followOnPhase: 'Droplet slice'
       })
     );
-    expect(entryByOperationId('spacesKeys.list')).toEqual(
+    expect(entryByOperationId('spacesKey_list')).toEqual(
       expect.objectContaining({
         capability: 'unsupported',
         followOnPhase: 'Spaces access-key control plane'
@@ -130,58 +132,40 @@ describe('v1 capability manifest', () => {
     }
   });
 
-  it('rejects unsupported entries without not-implemented runtime behaviour', () => {
-    expectEntryError(
-      minimalEntry({
-        capability: 'unsupported',
-        runtime: {
-          behaviour: 'handler'
-        }
-      }),
+  for (const [description, capability, runtime, message] of [
+    [
+      'unsupported entries without not-implemented runtime behaviour',
+      'unsupported',
+      {behaviour: 'handler'},
       'unsupported operations must use not-implemented runtime behaviour'
-    );
-  });
-
-  it('rejects supported entries with not-implemented runtime behaviour', () => {
-    expectEntryError(
-      minimalEntry({
-        capability: 'scriptable',
-        runtime: {
-          behaviour: 'not-implemented'
-        }
-      }),
+    ],
+    [
+      'supported entries with not-implemented runtime behaviour',
+      'scriptable',
+      {behaviour: 'not-implemented'},
       'only unsupported operations may use not-implemented runtime behaviour'
-    );
-  });
-
-  it('rejects engine-backed entries without worker orchestration', () => {
-    expectEntryError(
-      minimalEntry({
-        capability: 'engine-backed',
-        runtime: {
-          behaviour: 'worker',
-          enginePortRequired: true
-        }
-      }),
+    ],
+    [
+      'engine-backed entries without worker orchestration',
+      'engine-backed',
+      {behaviour: 'worker', enginePortRequired: true},
       'engine-backed operations must require worker-owned orchestration'
-    );
-  });
-
-  it('rejects stubbed entries without deterministic fixture behaviour', () => {
-    expectEntryError(
-      minimalEntry({
-        capability: 'stubbed',
-        runtime: {
-          behaviour: 'fixture'
-        }
-      }),
+    ],
+    [
+      'stubbed entries without deterministic fixture behaviour',
+      'stubbed',
+      {behaviour: 'fixture'},
       'stubbed operations must identify deterministic fixture behaviour'
-    );
-  });
+    ]
+  ] as const) {
+    it('rejects ' + description, () => {
+      expectEntryError(minimalEntry({capability, runtime}), message);
+    });
+  }
 
   it('rejects duplicate canonical operation keys', () => {
     const duplicate = {
-      ...entryByOperationId('account.get'),
+      ...entryByOperationId('account_get'),
       operationId: 'account.getDuplicate',
       path: '/v2//account/'
     };
@@ -196,8 +180,8 @@ describe('v1 capability manifest', () => {
     expect(isSupportedCapability('engine-backed')).toBe(true);
     expect(isSupportedCapability('stubbed')).toBe(true);
     expect(isSupportedCapability('unsupported')).toBe(false);
-    expect(requiresEnginePort(entryByOperationId('kubernetes.createCluster'))).toBe(true);
-    expect(requiresEnginePort(entryByOperationId('account.get'))).toBe(false);
+    expect(requiresEnginePort(entryByOperationId('kubernetes_create_cluster'))).toBe(true);
+    expect(requiresEnginePort(entryByOperationId('account_get'))).toBe(false);
   });
 });
 
@@ -212,7 +196,8 @@ describe('operation keys', () => {
           const noisyPath = `/v2//${segments.join('//')}/`;
           expect(createOperationKey(method.toLowerCase(), noisyPath)).toBe(createOperationKey(method, path));
         }
-      )
+      ),
+      {seed: propertyTestSeed}
     );
   });
 });

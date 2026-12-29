@@ -1,5 +1,5 @@
 .PHONY: all fmt check-fmt typecheck docs-check lint test build clean markdownlint \
-	nixie spelling
+	nixie spelling prove
 
 MDLINT ?= markdownlint-cli2
 # `make fmt` and `make check-fmt` call mdtablefix directly. `--git` selects the
@@ -18,6 +18,9 @@ TYPOS_CONFIG_BUILDER = $(UV) tool run --python 3.14 --from \
 XARGS_R := $(shell if xargs --help 2>&1 | grep -q '\\-r'; then printf -- '-r'; fi)
 
 all: check-fmt typecheck docs-check lint test spelling
+
+prove:
+	bin/prove.sh
 
 fmt:
 	bun run fmt
