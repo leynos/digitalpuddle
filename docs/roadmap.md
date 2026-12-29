@@ -308,13 +308,13 @@ This step answers whether k3d and MinIO can be managed as local engine-room
 components without making DigitalPuddle a hosted service. The outcome informs
 the Terratest helper API.
 
-- [x] 4.1.1. Add the compose stack for DigitalPuddle, k3d prerequisites, and
+- [ ] 4.1.1. Add the compose stack for DigitalPuddle, k3d prerequisites, and
       MinIO.
   - Requires 2.3.1 and 3.3.1.
   - See `digitalpuddle-technical-design.md` §§12.1, 12.2, 15, and 17.3.
   - Success: `docker compose up -d --wait` starts a local stack with no real
     DigitalOcean credentials.
-- [x] 4.1.2. Implement run-scoped naming and cleanup for k3d clusters and MinIO
+- [ ] 4.1.2. Implement run-scoped naming and cleanup for k3d clusters and MinIO
       state.
   - Requires 4.1.1.
   - See `digitalpuddle-technical-design.md` §§12.1, 12.2, and 17.3.
@@ -344,7 +344,7 @@ readable and repeatable.
 This step answers whether the simulator is repeatable enough to trust in CI.
 The outcome becomes a hard release gate for future slices.
 
-- [ ] 4.3.1. Add a deterministic replay test that runs the same scenario twice
+- [x] 4.3.1. Add a deterministic replay test that runs the same scenario twice
       and compares byte-identical journals.
   - Requires 3.2.2 and 3.3.2.
   - See `digitalpuddle-technical-design.md` §§6.4, 14.2, and 17.5.

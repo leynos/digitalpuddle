@@ -1,10 +1,12 @@
 /** @file Start a run-scoped simulator with a private worker. */
+import {fixtureEngine} from './engines/fixture.ts';
 import {simulation} from './control/admin.ts';
 import {processEngine} from './engines/cluster.ts';
 import {z} from 'zod';
 
-const driver = z.enum(['kind', 'k3d']).default('kind').parse(process.env['DRIVER']);
-const engine = processEngine(driver, process.env['RUN_ID'] ?? 'local' + process.pid);
+const driver = z.enum(['kind', 'k3d', 'fixture']).default('kind').parse(process.env['DRIVER']);
+const engine =
+  driver === 'fixture' ? fixtureEngine : processEngine(driver, process.env['RUN_ID'] ?? 'local' + process.pid);
 const app = simulation(engine, process.env['AUTO_DRAIN'] === '1');
 const server = Bun.serve({
   hostname: '127.0.0.1',
