@@ -215,3 +215,10 @@ before moving any consumer over.
 - [Roadmap](roadmap.md)
 - [Developers' guide](developers-guide.md)
 - [Migration from Simulacat Core](migration-from-simulacat-core.md)
+
+## Full capability matrix
+
+Run `bun src/openapi/matrix.ts > matrix.json` from a source checkout. The
+result includes the upstream pin and a row per registered operation. Filter
+`rows` by `source` to distinguish explicit manifest policy from default
+unsupported routes. The documentation view remains filtered for readers.
