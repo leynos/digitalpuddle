@@ -1,4 +1,5 @@
 /** @file Cluster state transitions and DigitalOcean response projections. */
+import {decorate, type Scenario} from '../scenarios/policy.ts';
 import {z} from 'zod';
 import {finishAction, startAction} from './actions.ts';
 import {dispatch, publicApi} from './api.ts';
@@ -163,12 +164,15 @@ function worker(store: Store, engine: ClusterEngine, access: Map<string, Access>
     store.update((state) => settle(state, job, true, access.get(id)?.endpoint ?? ''));
   };
 }
-export function controlPlane(engine: ClusterEngine, config: Settings = settings.parse({})) {
+export function controlPlane(engine: ClusterEngine, config: Settings = settings.parse({}), plan?: Scenario) {
   const initial = initialise(config);
   seedCatalogue(initial);
   const store = new Store(initial);
   const access = new Map<string, Access>();
   const scheduler = new Scheduler(store, worker(store, engine, access));
-  const fetch = publicApi(store, (state, call) => route(state, call, access));
+  const fetch = publicApi(
+    store,
+    decorate((state, call) => route(state, call, access), plan)
+  );
   return {store, scheduler, fetch};
 }

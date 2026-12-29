@@ -239,11 +239,11 @@ This step answers whether tests can configure deterministic hostile behaviour
 without executable scenario code. The outcome informs the fault engine and
 admin scenario routes.
 
-- [ ] 3.1.1. Implement the scenario schema, loader, and validation errors.
+- [x] 3.1.1. Implement the scenario schema, loader, and validation errors.
   - Requires 1.4.1.
   - See `digitalpuddle-technical-design.md` §§11.1 and 15.
   - Success: invalid scenarios fail before routes start mutating state.
-- [ ] 3.1.2. Add example scenarios for happy-path DOKS, first-create failure,
+- [x] 3.1.2. Add example scenarios for happy-path DOKS, first-create failure,
       stale reads, and stuck actions.
   - Requires 3.1.1.
   - See `digitalpuddle-technical-design.md` §§11.3 and 11.4.
@@ -255,14 +255,14 @@ This step answers whether request-time and transition-time faults can share one
 precedence model. The outcome informs integration tests that need retries and
 eventual consistency.
 
-- [ ] 3.2.1. Implement fault matching, precedence, and primitives for
+- [x] 3.2.1. Implement fault matching, precedence, and primitives for
       `fail_first_n`, status/body override, delay, stale reads, post-delete
       `404`, stuck actions, rate-limit override, and response mutation.
   - Requires 3.1.1.
   - See `digitalpuddle-technical-design.md` §§7.4 and 11.2-11.3.
   - Success: route-specific overrides beat resource defaults, scenario defaults,
     and engine fallbacks.
-- [ ] 3.2.2. Journal every applied and skipped fault decision.
+- [x] 3.2.2. Journal every applied and skipped fault decision.
   - Requires 1.4.4 and 3.2.1.
   - See `digitalpuddle-technical-design.md` §§7.5, 11.2, and 14.1.
   - Success: tests can explain why a request or transition behaved differently

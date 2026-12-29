@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "name": "stuck",
+  "seed": 1701,
+  "faults": [
+    {
+      "match": {
+        "method": "POST",
+        "path": "/v2/kubernetes/clusters"
+      },
+      "behaviour": {
+        "stuck_for": "5m"
+      }
+    }
+  ]
+}
