@@ -274,18 +274,18 @@ This step answers whether Terratest and developers can inspect and drive the
 simulation without reaching into internals. The outcome unlocks deterministic
 end-to-end runs.
 
-- [ ] 3.3.1. Implement `/_digitalpuddle/health`, `/version`, `/capabilities`,
+- [x] 3.3.1. Implement `/_digitalpuddle/health`, `/version`, `/capabilities`,
       `/state`, `/journal`, and `/openapi`.
   - Requires 1.3.3 and 1.4.4.
   - See `digitalpuddle-technical-design.md` §§7.7 and 13.
   - Success: every read route returns stable JSON suitable for automation.
-- [ ] 3.3.2. Implement `/_digitalpuddle/reset`, `/scenario`, `/clock/tick`, and
+- [x] 3.3.2. Implement `/_digitalpuddle/reset`, `/scenario`, `/clock/tick`, and
       `/clock/run-until-idle`.
   - Requires 1.4.3, 3.1.1, and 3.3.1.
   - See `digitalpuddle-technical-design.md` §§10.2 and 13.
   - Success: tests can advance virtual time and drain the queue without wall
     clock sleeps.
-- [ ] 3.3.3. Implement leak detection for clusters, projects, actions, and
+- [x] 3.3.3. Implement leak detection for clusters, projects, actions, and
       engine resources.
   - Requires 2.3.2 and 3.3.1.
   - See `digitalpuddle-technical-design.md` §§13, 14.3, and 17.4.
