@@ -230,3 +230,14 @@ request handler with an isolated store. Ajv validates the returned catalogue,
 SSH key, action and error fixtures against the pinned schema components. The
 public routes return rate-limit headers and accept page and per-page parameters
 named `page` and `per_page`.
+
+## Kubernetes engine selection
+
+The cluster worker owns a `ClusterEngine` port. For example, construct
+`controlPlane(processEngine('kind', 'preview42'))` in a Bun harness and call
+`scheduler.run()` to deliver queued jobs. Use a unique run identifier. The kind
+adapter follows Episodic's rootless Podman workflow with a delegated systemd
+user scope, file logging and an isolated kubeconfig. It needs kind 0.32, cgroup
+v2 and a working rootless Podman network. The alternative `k3d` adapter uses
+the Docker engine. The API models pool metadata separately from the single
+local control-plane node.
