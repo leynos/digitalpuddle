@@ -108,24 +108,24 @@ This step answers whether the simulator can model state transitions without
 ambient time, ambient randomness, or handler-owned side effects. The outcome
 unlocks the first public DOKS routes.
 
-- [ ] 1.4.1. Implement seeded configuration, clock, and ID allocation adapters.
+- [x] 1.4.1. Implement seeded configuration, clock, and ID allocation adapters.
   - Requires steps 1.1-1.3.
   - See `digitalpuddle-technical-design.md` §§6.4, 9.2, 10.2, and 11.1.
   - Success: repeated runs with the same seed allocate the same IDs and virtual
     timestamps.
-- [ ] 1.4.2. Implement the in-memory store backend and v1 state slices for
+- [x] 1.4.2. Implement the in-memory store backend and v1 state slices for
       account, regions, sizes, images, SSH keys, projects, Kubernetes clusters,
       node pools, actions, tombstones, rate limits, and the journal cursor.
   - Requires 1.4.1.
   - See `digitalpuddle-technical-design.md` §§7.2, 9.1, and 9.3.
   - Success: store writes are transactional for handler and worker updates.
-- [ ] 1.4.3. Implement the scheduler and worker queue with virtual-time
+- [x] 1.4.3. Implement the scheduler and worker queue with virtual-time
       ordering.
   - Requires 1.4.1 and 1.4.2.
   - See `digitalpuddle-technical-design.md` §§7.3, 10.1, and 10.2.
   - Success: jobs drain deterministically and no public handler calls an engine
     adapter directly.
-- [ ] 1.4.4. Implement the JSON Lines journal writer and core entry schema.
+- [x] 1.4.4. Implement the JSON Lines journal writer and core entry schema.
   - Requires 1.4.2 and 1.4.3.
   - See `digitalpuddle-technical-design.md` §§6.6, 7.5, and 14.
   - Success: request, response, transition, engine-call, and fault entries are
