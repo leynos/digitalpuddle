@@ -222,3 +222,11 @@ Run `bun src/openapi/matrix.ts > matrix.json` from a source checkout. The
 result includes the upstream pin and a row per registered operation. Filter
 `rows` by `source` to distinguish explicit manifest policy from default
 unsupported routes. The documentation view remains filtered for readers.
+
+## Control-plane contract tests
+
+Run `bun test tests/control-api.test.ts` to exercise the registry-backed
+request handler with an isolated store. Ajv validates the returned catalogue,
+SSH key, action and error fixtures against the pinned schema components. The
+public routes return rate-limit headers and accept page and per-page parameters
+named `page` and `per_page`.

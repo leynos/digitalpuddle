@@ -147,14 +147,14 @@ This step answers whether the simulator can satisfy read-heavy DigitalOcean
 client bootstrapping before engine-backed work exists. The outcome informs the
 pagination, envelope, and rate-limit helpers reused by later routes.
 
-- [ ] 2.1.1. Implement account, regions, sizes, and images routes with
+- [x] 2.1.1. Implement account, regions, sizes, and images routes with
       DigitalOcean response envelopes and rate-limit headers.
   - Requires 1.3.2 and 1.4.2.
   - See `digitalpuddle-technical-design.md` §§8.2, 8.4, and 9.1.
   - Success: list routes paginate correctly and every response includes the
     expected rate-limit headers, and `doctl account ratelimit` reports the
     simulated limits through `GET /v2/account`.
-- [ ] 2.1.2. Add contract tests for successful list, empty list, and error
+- [x] 2.1.2. Add contract tests for successful list, empty list, and error
       envelopes on scriptable routes.
   - Requires 2.1.1.
   - See `digitalpuddle-technical-design.md` §§8.4, 17.2, and 17.5.
@@ -167,7 +167,7 @@ This step answers whether stateful DigitalOcean resources can share the same
 store, tombstone, and action contracts before Kubernetes enters the picture.
 The outcome reduces risk in the cluster handlers.
 
-- [ ] 2.2.1. Implement SSH key create, read, list, and delete behaviour.
+- [x] 2.2.1. Implement SSH key create, read, list, and delete behaviour.
   - Requires 2.1.1.
   - See `digitalpuddle-technical-design.md` §§8.2, 9.1, and 9.3.
   - Success: key creation validates public-key shape and deletes preserve
@@ -178,7 +178,7 @@ The outcome reduces risk in the cluster handlers.
   - See `digitalpuddle-technical-design.md` §§8.2 and 9.1.
   - Success: project resources reference existing simulated resources and reject
     unknown identifiers with DigitalOcean-shaped errors.
-- [ ] 2.2.3. Implement action creation, polling, and state-machine helpers.
+- [x] 2.2.3. Implement action creation, polling, and state-machine helpers.
   - Requires 1.4.3 and 2.2.1.
   - See `digitalpuddle-technical-design.md` §§8.2, 10.1, and 10.3.
   - Success: asynchronous operations return actions that transition through the
