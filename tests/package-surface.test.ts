@@ -21,8 +21,7 @@ const expectedExports = ['simulation'];
 /**
  * Reads the export names a Node command prints after the bundle has loaded.
  *
- * The bundle writes its capability-manifest log line to standard output on
- * import, so the marker keeps that diagnostic out of the parsed value.
+ * The marker isolates the export list from unrelated command output.
  */
 const readExportKeys = async (args: string[]): Promise<string[]> => {
   const {stdout} = await execFileAsync('node', args, {cwd: projectRoot});

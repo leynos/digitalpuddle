@@ -1,0 +1,266 @@
+{
+  "pin": "ef3868ee4cadd34fd4f9624371f7a45d7a205fc1",
+  "corpusSize": 3790,
+  "divergences": [
+    {
+      "path": "/v2/apps/propose",
+      "method": "DELETE",
+      "kind": "method-fallthrough",
+      "registry": "405",
+      "backend": "apps_delete"
+    },
+    {
+      "path": "/v2/apps/propose",
+      "method": "GET",
+      "kind": "method-fallthrough",
+      "registry": "405",
+      "backend": "apps_get"
+    },
+    {
+      "path": "/v2/apps/propose",
+      "method": "PUT",
+      "kind": "method-fallthrough",
+      "registry": "405",
+      "backend": "apps_update"
+    },
+    {
+      "path": "/v2/apps/regions",
+      "method": "DELETE",
+      "kind": "method-fallthrough",
+      "registry": "405",
+      "backend": "apps_delete"
+    },
+    {
+      "path": "/v2/apps/regions",
+      "method": "PUT",
+      "kind": "method-fallthrough",
+      "registry": "405",
+      "backend": "apps_update"
+    },
+    {
+      "path": "/v2/databases/metrics/schema-registry/config",
+      "method": "DELETE",
+      "kind": "method-fallthrough",
+      "registry": "405",
+      "backend": "databases_delete_kafka_schema"
+    },
+    {
+      "path": "/v2/databases/options",
+      "method": "DELETE",
+      "kind": "method-fallthrough",
+      "registry": "405",
+      "backend": "databases_destroy_cluster"
+    },
+    {
+      "path": "/v2/databases/options/schema-registry/config",
+      "method": "DELETE",
+      "kind": "method-fallthrough",
+      "registry": "405",
+      "backend": "databases_delete_kafka_schema"
+    },
+    {
+      "path": "/v2/databases/x1/schema-registry/config",
+      "method": "DELETE",
+      "kind": "method-fallthrough",
+      "registry": "405",
+      "backend": "databases_delete_kafka_schema"
+    },
+    {
+      "path": "/v2/dedicated-inferences/gpu-model-config",
+      "method": "DELETE",
+      "kind": "method-fallthrough",
+      "registry": "405",
+      "backend": "dedicatedInferences_delete"
+    },
+    {
+      "path": "/v2/dedicated-inferences/gpu-model-config",
+      "method": "PATCH",
+      "kind": "method-fallthrough",
+      "registry": "405",
+      "backend": "dedicatedInferences_patch"
+    },
+    {
+      "path": "/v2/dedicated-inferences/sizes",
+      "method": "DELETE",
+      "kind": "method-fallthrough",
+      "registry": "405",
+      "backend": "dedicatedInferences_delete"
+    },
+    {
+      "path": "/v2/dedicated-inferences/sizes",
+      "method": "PATCH",
+      "kind": "method-fallthrough",
+      "registry": "405",
+      "backend": "dedicatedInferences_patch"
+    },
+    {
+      "path": "/v2/droplets/actions",
+      "method": "DELETE",
+      "kind": "method-fallthrough",
+      "registry": "405",
+      "backend": "droplets_destroy"
+    },
+    {
+      "path": "/v2/droplets/actions",
+      "method": "GET",
+      "kind": "method-fallthrough",
+      "registry": "405",
+      "backend": "droplets_get"
+    },
+    {
+      "path": "/v2/droplets/autoscale",
+      "method": "DELETE",
+      "kind": "method-fallthrough",
+      "registry": "405",
+      "backend": "droplets_destroy"
+    },
+    {
+      "path": "/v2/droplets/autoscale/actions",
+      "method": "POST",
+      "kind": "method-fallthrough",
+      "registry": "405",
+      "backend": "dropletActions_post"
+    },
+    {
+      "path": "/v2/droplets/autoscale/actions/dangerous",
+      "method": "GET",
+      "kind": "method-fallthrough",
+      "registry": "405",
+      "backend": "dropletActions_get"
+    },
+    {
+      "path": "/v2/droplets/autoscale/destroy_with_associated_resources",
+      "method": "GET",
+      "kind": "literal-length-precedence",
+      "registry": "autoscalepools_get",
+      "backend": "droplets_list_associatedResources"
+    },
+    {
+      "path": "/v2/droplets/autoscale/destroy_with_associated_resources/dangerous",
+      "method": "DELETE",
+      "kind": "literal-length-precedence",
+      "registry": "autoscalepools_delete_dangerous",
+      "backend": "droplets_destroy_withAssociatedResourcesDangerous"
+    },
+    {
+      "path": "/v2/gen-ai/custom_models/import",
+      "method": "DELETE",
+      "kind": "method-fallthrough",
+      "registry": "405",
+      "backend": "genai_delete_custom_model"
+    },
+    {
+      "path": "/v2/gen-ai/custom_models/import",
+      "method": "GET",
+      "kind": "method-fallthrough",
+      "registry": "405",
+      "backend": "genai_get_custom_model"
+    },
+    {
+      "path": "/v2/gen-ai/models/routers/presets",
+      "method": "DELETE",
+      "kind": "method-fallthrough",
+      "registry": "405",
+      "backend": "genai_delete_model_router"
+    },
+    {
+      "path": "/v2/gen-ai/models/routers/presets",
+      "method": "PUT",
+      "kind": "method-fallthrough",
+      "registry": "405",
+      "backend": "genai_update_model_router"
+    },
+    {
+      "path": "/v2/monitoring/sinks/destinations",
+      "method": "DELETE",
+      "kind": "method-fallthrough",
+      "registry": "405",
+      "backend": "monitoring_delete_sink"
+    },
+    {
+      "path": "/v2/nfs/snapshots",
+      "method": "DELETE",
+      "kind": "method-fallthrough",
+      "registry": "405",
+      "backend": "nfs_delete"
+    },
+    {
+      "path": "/v2/nfs/snapshots/actions",
+      "method": "POST",
+      "kind": "method-fallthrough",
+      "registry": "405",
+      "backend": "nfs_create_action"
+    },
+    {
+      "path": "/v2/projects/default",
+      "method": "DELETE",
+      "kind": "method-fallthrough",
+      "registry": "405",
+      "backend": "projects_delete"
+    },
+    {
+      "path": "/v2/registries/options",
+      "method": "DELETE",
+      "kind": "method-fallthrough",
+      "registry": "405",
+      "backend": "registries_delete"
+    },
+    {
+      "path": "/v2/registries/subscription",
+      "method": "DELETE",
+      "kind": "method-fallthrough",
+      "registry": "405",
+      "backend": "registries_delete"
+    },
+    {
+      "path": "/v2/registries/validate-name",
+      "method": "DELETE",
+      "kind": "method-fallthrough",
+      "registry": "405",
+      "backend": "registries_delete"
+    },
+    {
+      "path": "/v2/registries/validate-name",
+      "method": "GET",
+      "kind": "method-fallthrough",
+      "registry": "405",
+      "backend": "registries_get"
+    },
+    {
+      "path": "/v2/security/scans/rules",
+      "method": "GET",
+      "kind": "method-fallthrough",
+      "registry": "405",
+      "backend": "security_get_scan"
+    },
+    {
+      "path": "/v2/volumes/actions",
+      "method": "DELETE",
+      "kind": "method-fallthrough",
+      "registry": "405",
+      "backend": "volumes_delete"
+    },
+    {
+      "path": "/v2/volumes/actions",
+      "method": "GET",
+      "kind": "method-fallthrough",
+      "registry": "405",
+      "backend": "volumes_get"
+    },
+    {
+      "path": "/v2/volumes/snapshots/actions",
+      "method": "POST",
+      "kind": "method-fallthrough",
+      "registry": "405",
+      "backend": "volumeActions_post_byId"
+    },
+    {
+      "path": "/v2/volumes/snapshots/snapshots",
+      "method": "POST",
+      "kind": "method-fallthrough",
+      "registry": "405",
+      "backend": "volumeSnapshots_create"
+    }
+  ],
+  "allowListed": []
+}
