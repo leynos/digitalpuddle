@@ -468,6 +468,13 @@ Stop and escalate when any of the following occurs:
 
 ## Surprises & discoveries
 
+- The compile-time review found that TypeScript allowed replacement of all
+  four registry queries. The new `tests/operation-registry.test-d.ts` exposed
+  four unused error expectations before the change to read-only function
+  properties. It also checks narrowing, capabilities and collection ownership.
+  The original issue-code tests now share `tests/operation-registry.test.ts`
+  with the other synthetic cases to retain the 40-file limit.
+
 - Review moved memoization into a caller-owned loader factory. The default
   composition retains the planned per-process cache and structured event. The
   manifest validates silently. Both startup snapshots lose only the import-time
@@ -1304,7 +1311,7 @@ Requests are never malformed: any string is accepted.
 - Artefacts:
   - `tests/digitalocean-operation-registry.test.ts`;
   - `tests/operation-registry.test.ts`;
-  - `tests/operation-registry-issues.test.ts`;
+  - `tests/operation-registry.test-d.ts`;
   - `tests/support/contract-builder.ts`.
 - Evidence: with `D5` accepted, the test asserts these counts as literals:
 
@@ -1631,8 +1638,7 @@ Assigned: `REQ-query-dimensions`, `REQ-concrete-resolution`, `INV-405-allow`,
 
 1. Red: write these tests first and run them against stubs:
    - `tests/operation-registry.test.ts`, with the Gherkin-mapped scenarios
-     and the listing-determinism property;
-   - `tests/operation-registry-issues.test.ts`, with one row per issue code;
+     and the listing-determinism property, including one row per issue code;
    - `tests/support/contract-builder.ts`.
 2. Green: implement.
 3. Extend `tests/openapi-layout.test.ts`:
@@ -2034,7 +2040,6 @@ Quality criteria:
 - **Tests.** `make test` passes, including the new suites:
   - `tests/path-template.test.ts`;
   - `tests/operation-registry.test.ts`;
-  - `tests/operation-registry-issues.test.ts`;
   - `tests/digitalocean-operation-registry.test.ts`;
   - `tests/pinned-contract-file.test.ts`;
   - `tests/operation-registry-backplane-parity.test.ts`;
@@ -2048,7 +2053,8 @@ Quality criteria:
   - the property counters meet their thresholds.
 - **Lint and types.** `make check-fmt`, `make typecheck`, and `make lint`
   pass with no new suppressions. Any `as` assertion carries Oxlint's required
-  safety comment.
+  safety comment. Type checking includes the compile-time contracts in
+  `tests/operation-registry.test-d.ts`.
 - **Documentation.** `make markdownlint` and `make nixie` pass.
 - **Performance.** Building the registry from the real pin completes within
   a generous 2,000 ms bound, and the test logs the measured value. The parity

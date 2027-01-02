@@ -57,10 +57,10 @@ export interface OperationRegistry {
   readonly identity: PinnedContractIdentity;
   readonly operations: readonly RegisteredOperation[]; // sorted by operationKey, code-unit order
   readonly excludedOperations: readonly string[]; // operation keys outside /v2, sorted
-  findByOperationId(operationId: string): RegisteredOperation | undefined;
-  findByMethodAndTemplate(method: HttpMethod, pathTemplate: string): RegisteredOperation | undefined;
-  listByCapability(capability: Capability): readonly RegisteredOperation[];
-  resolveRequest(method: string, requestPath: string): RequestResolution; // path excludes query string
+  readonly findByOperationId: (operationId: string) => RegisteredOperation | undefined;
+  readonly findByMethodAndTemplate: (method: HttpMethod, pathTemplate: string) => RegisteredOperation | undefined;
+  readonly listByCapability: (capability: Capability) => readonly RegisteredOperation[];
+  readonly resolveRequest: (method: string, requestPath: string) => RequestResolution; // path excludes query string
 }
 export type OperationRegistryBuildResult =
   | {readonly ok: true; readonly registry: OperationRegistry}
