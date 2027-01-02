@@ -1225,10 +1225,9 @@ Requests are never malformed: any string is accepted.
   2. **Seeded mutation.** In place on the branch, invert the
      literal-beats-parameter test in `compareSpecificity` and run `lsc regen`
      and `make prove`. Verification must fail on `L-precedence-spec`'s
-     `ensures`. Check `INV-concrete-first` on the same inversion at runtime
-     and propagate the inversion through the comparator contract in an
-     isolated Dafny copy as described in the mutation transcripts. This
-     separates the two obligations across Dafny's modular call boundary.
+     `ensures` and the pairwise form of `INV-concrete-first` in the same
+     run. A concrete candidate must displace a non-concrete incumbent.
+     The selector retains the full invariant over all candidates.
      Then restore with
      `git checkout -- src/openapi/path-template.ts proofs/`, and require
      `git diff --exit-code`.
@@ -1266,8 +1265,8 @@ Requests are never malformed: any string is accepted.
   - Permutations use `fc.shuffledSubarray(items, {minLength: items.length})`.
 - Artefacts:
   - `tests/path-template.test.ts`;
-  - `tests/support/path-template-generators.ts`;
-  - `tests/support/path-template-oracle.ts`.
+  - `tests/support/path-template-generators.ts` holds both generators and the
+    independent oracle to stay within the file budget.
 - Oracle: an independent brute force.
   - It builds a `RegExp` from each template.
   - It encodes kind vectors as strings of `'1'` for a literal and `'0'` for
@@ -1717,7 +1716,8 @@ Then add the I/O pieces.
   - It throws `OperationRegistryBuildError` with either `issues` or the load
     error as `cause`, and never caches a failure.
   - It uses `v1CapabilityManifest` and `defaultReleaseStage: 'v1'`.
-  - It logs one structured line:
+  - It publishes one structured log line through the diagnostics channel
+    named for the event. The subscriber controls console output.
     `{"event":"digitalpuddle.registry.built","operationCount":620,"excludedCount":15,"pin":"ef3868ee…"}`.
 
   The barrel does not re-export the composition.
@@ -2017,6 +2017,8 @@ After `EP-M7`, run this check:
 
 ```bash
 bun -e "import {loadDigitalOceanOperationRegistry as l} from './src/openapi/digitalocean-operation-registry.ts'; \
+import {channel} from 'node:diagnostics_channel'; \
+channel('digitalpuddle.registry.built').subscribe(line => console.info(line)); \
 const r = l(); console.log(r.operations.length, r.excludedOperations.length, \
 JSON.stringify(r.resolveRequest('DELETE','/v2/projects/default')))"
 ```
@@ -2062,21 +2064,29 @@ selection was also mutated separately.
 
 #### Invert the comparator branch
 
+Review added the concrete-first implication to the comparator contract. Invert
+only `if (a[i]!.isParameter) return 1;` by negating the condition. When
+regeneration conflicts, keep the same proof hints and take the generated
+condition. The TypeScript, generated Dafny and maintained Dafny each differed
+by one line. Both obligations failed on the same return.
+
 ```text
 make prove
-path-template.dfy(51,8): Error: a postcondition could not be proved on this return path
-34 |   ensures ((res == -1) <==> morePrecise(a, b))
-path-template.dfy(51,8): Error: a postcondition could not be proved on this return path
-35 |   ensures ((res == 1) <==> morePrecise(b, a))
+path-template.dfy(59,8): Error: a postcondition could not be proved on this return path
+40 |   ensures (allLiteral(a) ==> !(allLiteral(b)) ==> (res == -1))
+path-template.dfy(59,8): Error: a postcondition could not be proved on this return path
+41 |   ensures ((res == -1) <==> morePrecise(a, b))
 Dafny program verifier finished with 21 verified, 2 errors
 ```
 
+Restoring the three files left no unstaged changes. Both baseline and restored
+runs verified 22 obligations with zero errors.
+
 #### Propagate the comparator inversion to the caller
 
-A single implementation mutation does not invalidate a caller's proof in Dafny.
-It checks callers against the stated contract, even when the callee fails
-verification. The original expectation of two failures from one verifier
-invocation therefore needed two complementary checks.
+These supplementary checks used the earlier proof before the pairwise clause
+was added. Dafny checks callers against the stated contract, even when the
+callee fails verification.
 
 First, run `selectMostSpecific` in Bun on the parsed templates
 `['/v2/projects/{project_id}', '/v2/projects/default']`. The two TypeScript

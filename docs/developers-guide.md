@@ -328,9 +328,12 @@ will consume the registry in later roadmap work.
 Use `createDigitalOceanOperationRegistryLoader` for a caller-owned cache. Pass
 `locations` to select the contract and provenance files and `onBuild` to
 observe successful construction. A failed build can be retried.
-`loadDigitalOceanOperationRegistry()` supplies the process default and logs the
-successful build. Explicit locations use an independent loader. Manifest
-validation at import time is silent. Queries only read memory.
+`loadDigitalOceanOperationRegistry()` supplies the process default. Explicit
+locations use an independent loader. Each successful build through these entry
+points publishes one JSON line on the `digitalpuddle.registry.built` channel in
+`node:diagnostics_channel`. Subscribe before loading to record it. The loader
+writes nothing to the console. Manifest validation at import time is silent.
+Queries only read memory.
 
 For explicit failure handling, `tryReadPinnedContract` returns a
 `PinnedContractReadResult`. Inspect `ok` before using `contract` or the

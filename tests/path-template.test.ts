@@ -2,7 +2,7 @@
  *
  * Exercises segment matching, literal-first specificity, method selection,
  * misses, and deterministic outcomes over generated templates. The oracle and
- * generators are separate support modules so expected results do not reuse
+ * generators share a support module. Expected results do not reuse
  * the production resolver logic.
  */
 import {afterAll, describe, expect, it} from 'bun:test';
@@ -16,8 +16,7 @@ import {
   splitRequestPath,
   templateMatches
 } from '../src/openapi/path-template.ts';
-import {pathCases, type Route} from './support/path-template-generators.ts';
-import {oracle} from './support/path-template-oracle.ts';
+import {oracle, pathCases, type Route} from './support/path-template-generators.ts';
 import {propertyTestSeed} from './support/property-test-seed.ts';
 
 function parse(path: string) {

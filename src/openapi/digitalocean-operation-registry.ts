@@ -5,6 +5,7 @@
  * the process default or loads explicit locations independently. The decoder
  * and registry builder own validation and classification.
  */
+import {channel} from 'node:diagnostics_channel';
 import {parseContractDocument} from './contract-document.ts';
 import {buildOperationRegistry, type OperationRegistry} from './operation-registry.ts';
 import {OperationRegistryBuildError} from './operation-registry-issues.ts';
@@ -61,7 +62,7 @@ export function createDigitalOceanOperationRegistryLoader({locations, onBuild}: 
 }
 
 function reportBuild(registry: OperationRegistry) {
-  console.info(
+  channel('digitalpuddle.registry.built').publish(
     JSON.stringify({
       event: 'digitalpuddle.registry.built',
       operationCount: registry.operations.length,

@@ -85,6 +85,7 @@ export function templateMatches(segments: readonly PathSegment[], request: reado
 export function compareSpecificity(a: readonly PathSegment[], b: readonly PathSegment[]): -1 | 0 | 1 {
   //@ verify
   //@ requires a.length === b.length
+  //@ ensures allLiteral(a) && !allLiteral(b) ==> \result === -1
   //@ ensures (\result === -1) <==> morePrecise(a, b)
   //@ ensures (\result === 1) <==> morePrecise(b, a)
   //@ ensures -1 <= \result && \result <= 1

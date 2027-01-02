@@ -4,7 +4,8 @@
  * and schema failures at the filesystem boundary. The production loader is
  * supplied by `pinned-contract-file.ts`.
  */
-import {afterEach, expect, it} from 'bun:test';
+import {afterEach, expect, it, mock, spyOn} from 'bun:test';
+import {channel} from 'node:diagnostics_channel';
 import {mkdtempSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
@@ -22,6 +23,30 @@ import {
   tryReadPinnedContract,
   readPinnedContract
 } from '../src/openapi/pinned-contract-file.ts';
+
+it('publishes one structured line per successful build without writing to stdout', () => {
+  const events = channel('digitalpuddle.registry.built');
+  const collect = mock();
+  const info = spyOn(console, 'info');
+  events.subscribe(collect);
+  try {
+    const registry = loadDigitalOceanOperationRegistry({});
+    expect(collect).toHaveBeenCalledTimes(1);
+    expect(collect).toHaveBeenCalledWith(
+      JSON.stringify({
+        event: 'digitalpuddle.registry.built',
+        operationCount: 620,
+        excludedCount: 15,
+        pin: registry.identity.upstreamCommit
+      }),
+      'digitalpuddle.registry.built'
+    );
+    expect(info).not.toHaveBeenCalled();
+  } finally {
+    events.unsubscribe(collect);
+    info.mockRestore();
+  }
+});
 
 const dirs: string[] = [];
 afterEach(() => {

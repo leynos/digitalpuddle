@@ -37,6 +37,7 @@ method templateMatches(segments: seq<PathSegment>, request: seq<string>) returns
 
 method compareSpecificity(a: seq<PathSegment>, b: seq<PathSegment>) returns (res: int)
   requires (|a| == |b|)
+  ensures (allLiteral(a) ==> !(allLiteral(b)) ==> (res == -1))
   ensures ((res == -1) <==> morePrecise(a, b))
   ensures ((res == 1) <==> morePrecise(b, a))
   ensures (-1 <= res)
@@ -51,13 +52,12 @@ method compareSpecificity(a: seq<PathSegment>, b: seq<PathSegment>) returns (res
     decreases (|a| - i)
   {
     if (a[i].isParameter != b[i].isParameter) {
+      assert Leads(b,a,i) || Leads(a,b,i);
+      if Leads(a,b,i) { Asymmetric(a,b); }
+      if Leads(b,a,i) { Asymmetric(b,a); }
       if a[i].isParameter {
-        assert Leads(b,a,i);
-        Asymmetric(b,a);
         return 1;
       }
-      assert Leads(a,b,i);
-      Asymmetric(a,b);
       return -1;
     }
     i := (i + 1);
